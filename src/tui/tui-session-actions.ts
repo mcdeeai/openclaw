@@ -27,6 +27,7 @@ type SessionActionContext = {
   resolveSessionKey: (raw?: string) => string;
   updateHeader: () => void;
   updateFooter: () => void;
+  updateSessionCount?: (count: number | null) => void;
   updateAutocompleteProvider: () => void;
   setActivityStatus: (text: string) => void;
   clearLocalRunIds?: () => void;
@@ -57,6 +58,7 @@ export function createSessionActions(context: SessionActionContext) {
     resolveSessionKey,
     updateHeader,
     updateFooter,
+    updateSessionCount,
     updateAutocompleteProvider,
     setActivityStatus,
     clearLocalRunIds,
@@ -213,6 +215,7 @@ export function createSessionActions(context: SessionActionContext) {
 
     state.sessionInfo = next;
     updateAutocompleteProvider();
+    updateHeader();
     updateFooter();
     tui.requestRender();
   };
@@ -232,6 +235,7 @@ export function createSessionActions(context: SessionActionContext) {
         includeUnknown: false,
         agentId: listAgentId,
       });
+      updateSessionCount?.(result.count ?? result.sessions.length);
       const normalizeMatchKey = (key: string) => parseAgentSessionKey(key)?.rest ?? key;
       const currentMatchKey = normalizeMatchKey(state.currentSessionKey);
       const entry = result.sessions.find((row) => {

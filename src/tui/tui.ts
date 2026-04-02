@@ -31,6 +31,7 @@ import {
 import { createCommandHandlers } from "./tui-command-handlers.js";
 import { createEventHandlers } from "./tui-event-handlers.js";
 import { formatTokens } from "./tui-formatters.js";
+import { formatTuiHeader, formatTuiSessionKeyLabel } from "./tui-header.js";
 import { createLocalShellRunner } from "./tui-local-shell.js";
 import { createOverlayHandlers } from "./tui-overlays.js";
 import { createSessionActions } from "./tui-session-actions.js";
@@ -222,6 +223,7 @@ export async function runTui(opts: TuiOptions) {
   let showThinking = false;
   let pairingHintShown = false;
   let backgroundStatus: BackgroundStatusSnapshot | null = null;
+  let sessionCount: number | null = null;
   let backgroundPollTimer: NodeJS.Timeout | null = null;
   const localRunIds = new Set<string>();
   const localBtwRunIds = new Set<string>();
@@ -451,18 +453,9 @@ export async function runTui(opts: TuiOptions) {
   tui.addChild(root);
   tui.setFocus(editor);
 
-  const formatSessionKey = (key: string) => {
-    if (key === "global" || key === "unknown") {
-      return key;
-    }
-    const parsed = parseAgentSessionKey(key);
-    return parsed?.rest ?? key;
-  };
+  const formatSessionKey = (key: string) => formatTuiSessionKeyLabel(key);
 
-  const formatAgentLabel = (id: string) => {
-    const name = agentNames.get(id);
-    return name ? `${id} (${name})` : id;
-  };
+  const formatAgentLabel = (id: string) => agentNames.get(id) ?? id;
 
   const resolveSessionKey = (raw?: string) => {
     return resolveTuiSessionKey({
@@ -476,11 +469,19 @@ export async function runTui(opts: TuiOptions) {
   currentSessionKey = resolveSessionKey(initialSessionInput);
 
   const updateHeader = () => {
-    const sessionLabel = formatSessionKey(currentSessionKey);
-    const agentLabel = formatAgentLabel(currentAgentId);
     header.setText(
       theme.header(
-        `openclaw tui - ${client.connection.url} - agent ${agentLabel} - session ${sessionLabel}`,
+        formatTuiHeader({
+          cfg: config,
+          agentId: currentAgentId,
+          agentName: agentNames.get(currentAgentId),
+          sessionKey: currentSessionKey,
+          sessionDisplayName: sessionInfo.displayName,
+          modelProvider: sessionInfo.modelProvider,
+          model: sessionInfo.model,
+          sessionCount,
+          thinkingLevel: sessionInfo.thinkingLevel,
+        }),
       ),
     );
   };
@@ -666,6 +667,9 @@ export async function runTui(opts: TuiOptions) {
     ]);
 
     const sessions = sessionsResult.status === "fulfilled" ? sessionsResult.value.sessions : [];
+    if (sessionsResult.status === "fulfilled") {
+      sessionCount = sessionsResult.value.count ?? sessions.length;
+    }
     const cronJobs = cronJobsResult.status === "fulfilled" ? (cronJobsResult.value.jobs ?? []) : [];
 
     if (sessionsResult.status === "rejected" && cronJobsResult.status === "rejected") {
@@ -679,6 +683,7 @@ export async function runTui(opts: TuiOptions) {
       sessions,
       cronJobs,
     });
+    updateHeader();
     updateFooter();
     tui.requestRender();
   };
@@ -761,6 +766,9 @@ export async function runTui(opts: TuiOptions) {
     resolveSessionKey,
     updateHeader,
     updateFooter,
+    updateSessionCount: (count) => {
+      sessionCount = count;
+    },
     updateAutocompleteProvider,
     setActivityStatus,
     clearLocalRunIds,
@@ -1024,6 +1032,7 @@ export async function runTui(opts: TuiOptions) {
     historyLoaded = false;
     stopBackgroundPolling();
     backgroundStatus = null;
+    sessionCount = null;
     const disconnectState = resolveGatewayDisconnectState(reason);
     setConnectionStatus(disconnectState.connectionStatus, 5000);
     setActivityStatus(disconnectState.activityStatus);
@@ -1031,6 +1040,7 @@ export async function runTui(opts: TuiOptions) {
       pairingHintShown = true;
       chatLog.addSystem(disconnectState.pairingHint);
     }
+    updateHeader();
     updateFooter();
     tui.requestRender();
   };
