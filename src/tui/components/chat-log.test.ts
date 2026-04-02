@@ -172,6 +172,167 @@ describe("ChatLog", () => {
     });
   });
 
+  describe("render stress", () => {
+    it("survives 200 tool calls with results without exceeding maxComponents", () => {
+      const chatLog = new ChatLog(180);
+      for (let i = 0; i < 200; i++) {
+        const id = `tool-${i}`;
+        chatLog.startTool(id, "read_file", { path: `file-${i}.ts` });
+        chatLog.updateToolResult(id, {
+          content: [{ type: "text", text: `result for file-${i}` }],
+        });
+      }
+
+      expect(chatLog.children.length).toBe(180);
+      const rendered = chatLog.render(120);
+      expect(rendered.length).toBeGreaterThan(0);
+    });
+
+    it("renders correctly after 200 tool calls mixed with assistant and system messages", () => {
+      const chatLog = new ChatLog(180);
+      for (let i = 0; i < 200; i++) {
+        const id = `tool-${i}`;
+        chatLog.startTool(id, "bash", { cmd: `echo ${i}` });
+        chatLog.updateToolResult(id, {
+          content: [{ type: "text", text: `output-${i}` }],
+        });
+        if (i % 10 === 0) {
+          chatLog.startAssistant(`thinking step ${i}`, `run-${i}`);
+          chatLog.finalizeAssistant(`done step ${i}`, `run-${i}`);
+        }
+        if (i % 25 === 0) {
+          chatLog.addSystem(`checkpoint ${i}`);
+        }
+      }
+
+      expect(chatLog.children.length).toBe(180);
+      const rendered = chatLog.render(120);
+      expect(rendered.length).toBeGreaterThan(0);
+      // Latest entries should survive; oldest should be pruned
+      expect(rendered.join("\n")).toContain("output-199");
+      expect(rendered.join("\n")).not.toContain("output-0");
+    });
+
+    it("handles tool result updates after the tool component was pruned", () => {
+      const chatLog = new ChatLog(20);
+      chatLog.startTool("early-tool", "read_file", { path: "a.txt" });
+
+      for (let i = 0; i < 30; i++) {
+        chatLog.addUser(`message-${i}`);
+      }
+
+      // Should no-op safely — no throw, no corruption
+      chatLog.updateToolResult("early-tool", {
+        content: [{ type: "text", text: "late result" }],
+      });
+      chatLog.updateToolArgs("early-tool", { path: "b.txt" });
+
+      expect(chatLog.children.length).toBe(20);
+      const rendered = chatLog.render(120);
+      expect(rendered.join("\n")).not.toContain("late result");
+    });
+
+    it("renders tool output with very long lines without throwing", () => {
+      const chatLog = new ChatLog(40);
+      const longLine = "x".repeat(10000);
+      chatLog.startTool("long-tool", "bash", { cmd: "cat bigfile" });
+      chatLog.updateToolResult("long-tool", {
+        content: [{ type: "text", text: longLine }],
+      });
+
+      const rendered = chatLog.render(120);
+      expect(rendered.length).toBeGreaterThan(0);
+    });
+
+    it("renders tool output with many lines (collapsed preview) without throwing", () => {
+      const chatLog = new ChatLog(40);
+      const manyLines = Array.from({ length: 500 }, (_, i) => `line ${i}`).join("\n");
+      chatLog.startTool("big-tool", "bash", { cmd: "cat bigfile" });
+      chatLog.updateToolResult("big-tool", {
+        content: [{ type: "text", text: manyLines }],
+      });
+
+      // Default collapsed — should show preview only (PREVIEW_LINES=12)
+      const rendered = chatLog.render(120);
+      expect(rendered.length).toBeGreaterThan(0);
+      const output = rendered.join("\n");
+      expect(output).toContain("line 0");
+      // Line 499 should be truncated in collapsed mode
+      expect(output).not.toContain("line 499");
+    });
+
+    it("renders expanded tool output with many lines without throwing", () => {
+      const chatLog = new ChatLog(40);
+      const manyLines = Array.from({ length: 500 }, (_, i) => `line ${i}`).join("\n");
+      chatLog.startTool("big-tool", "bash", { cmd: "cat bigfile" });
+      chatLog.updateToolResult("big-tool", {
+        content: [{ type: "text", text: manyLines }],
+      });
+      chatLog.setToolsExpanded(true);
+
+      const rendered = chatLog.render(120);
+      expect(rendered.length).toBeGreaterThan(0);
+      const output = rendered.join("\n");
+      expect(output).toContain("line 499");
+    });
+
+    it("handles rapid streaming assistant updates without growing children", () => {
+      const chatLog = new ChatLog(40);
+      chatLog.startAssistant("", "run-stream");
+      for (let i = 0; i < 500; i++) {
+        chatLog.updateAssistant(`token ${i} `, "run-stream");
+      }
+      chatLog.finalizeAssistant("final output", "run-stream");
+
+      // Only one assistant component should exist for this run
+      expect(chatLog.children.length).toBe(1);
+      const rendered = chatLog.render(120);
+      expect(rendered.join("\n")).toContain("final output");
+    });
+
+    it("does not leak toolById entries beyond maxComponents", () => {
+      const chatLog = new ChatLog(50);
+      for (let i = 0; i < 200; i++) {
+        const id = `tool-${i}`;
+        chatLog.startTool(id, "read_file", { path: `f${i}.ts` });
+        chatLog.updateToolResult(id, {
+          content: [{ type: "text", text: "ok" }],
+        });
+      }
+
+      // After pruning, attempting to update a pruned tool should no-op
+      chatLog.updateToolResult("tool-0", {
+        content: [{ type: "text", text: "ghost" }],
+      });
+      const rendered = chatLog.render(120);
+      expect(rendered.join("\n")).not.toContain("ghost");
+      expect(chatLog.children.length).toBe(50);
+    });
+
+    it("clearAll fully resets state after heavy use", () => {
+      const chatLog = new ChatLog(40);
+      for (let i = 0; i < 100; i++) {
+        chatLog.startTool(`t-${i}`, "bash", { cmd: `echo ${i}` });
+        chatLog.updateToolResult(`t-${i}`, {
+          content: [{ type: "text", text: `out-${i}` }],
+        });
+      }
+      chatLog.startAssistant("mid", "run-mid");
+      chatLog.addSystem("notice");
+      chatLog.showBtw({ question: "q", text: "a" });
+
+      chatLog.clearAll();
+
+      expect(chatLog.children.length).toBe(0);
+      expect(chatLog.hasVisibleBtw()).toBe(false);
+
+      // Should work cleanly after reset
+      chatLog.addSystem("fresh");
+      chatLog.startAssistant("new", "run-new");
+      expect(chatLog.children.length).toBe(2);
+    });
+  });
+
   it("renders BTW inline and removes it when dismissed", () => {
     const chatLog = new ChatLog(40);
 
