@@ -17,10 +17,17 @@ import {
   parseAgentSessionKey,
 } from "../routing/session-key.js";
 import { getSlashCommands } from "./commands.js";
+import { BackgroundStatusOverlay } from "./components/background-status-overlay.js";
 import { ChatLog } from "./components/chat-log.js";
 import { CustomEditor } from "./components/custom-editor.js";
 import { GatewayChatClient } from "./gateway-chat.js";
 import { editorTheme, theme } from "./theme/theme.js";
+import {
+  formatBackgroundStatusIndicator,
+  formatBackgroundStatusOverlay,
+  summarizeBackgroundStatus,
+  type BackgroundStatusSnapshot,
+} from "./tui-background-status.js";
 import { createCommandHandlers } from "./tui-command-handlers.js";
 import { createEventHandlers } from "./tui-event-handlers.js";
 import { formatTokens } from "./tui-formatters.js";
@@ -214,6 +221,8 @@ export async function runTui(opts: TuiOptions) {
   let toolsExpanded = false;
   let showThinking = false;
   let pairingHintShown = false;
+  let backgroundStatus: BackgroundStatusSnapshot | null = null;
+  let backgroundPollTimer: NodeJS.Timeout | null = null;
   const localRunIds = new Set<string>();
   const localBtwRunIds = new Set<string>();
 
@@ -640,6 +649,52 @@ export async function runTui(opts: TuiOptions) {
     renderStatus();
   };
 
+  const stopBackgroundPolling = () => {
+    if (!backgroundPollTimer) {
+      return;
+    }
+    clearInterval(backgroundPollTimer);
+    backgroundPollTimer = null;
+  };
+
+  const refreshBackgroundStatus = async () => {
+    const [sessionsResult, cronJobsResult] = await Promise.allSettled([
+      client.listSessions({
+        limit: 200,
+      }),
+      client.listCronJobs(),
+    ]);
+
+    const sessions = sessionsResult.status === "fulfilled" ? sessionsResult.value.sessions : [];
+    const cronJobs = cronJobsResult.status === "fulfilled" ? (cronJobsResult.value.jobs ?? []) : [];
+
+    if (sessionsResult.status === "rejected" && cronJobsResult.status === "rejected") {
+      return;
+    }
+
+    // The gateway status summary only exposes task counts, so recent completions
+    // are derived from recent background session rows until a detailed task list
+    // is available over the same operator-facing API surface.
+    backgroundStatus = summarizeBackgroundStatus({
+      sessions,
+      cronJobs,
+    });
+    updateFooter();
+    tui.requestRender();
+  };
+
+  const startBackgroundPolling = () => {
+    if (backgroundPollTimer) {
+      return;
+    }
+    backgroundPollTimer = setInterval(() => {
+      if (!isConnected) {
+        return;
+      }
+      void refreshBackgroundStatus();
+    }, 60_000);
+  };
+
   const updateFooter = () => {
     const sessionKeyLabel = formatSessionKey(currentSessionKey);
     const sessionLabel = sessionInfo.displayName
@@ -658,6 +713,9 @@ export async function runTui(opts: TuiOptions) {
     const reasoning = sessionInfo.reasoningLevel ?? "off";
     const reasoningLabel =
       reasoning === "on" ? "reasoning" : reasoning === "stream" ? "reasoning:stream" : null;
+    const backgroundIndicator = backgroundStatus
+      ? formatBackgroundStatusIndicator(backgroundStatus)
+      : "";
     const footerParts = [
       `agent ${agentLabel}`,
       `session ${sessionLabel}`,
@@ -667,6 +725,7 @@ export async function runTui(opts: TuiOptions) {
       verbose !== "off" ? `verbose ${verbose}` : null,
       reasoningLabel,
       tokens,
+      backgroundIndicator || null,
     ].filter(Boolean);
     footer.setText(theme.dim(footerParts.join(" | ")));
   };
@@ -737,6 +796,7 @@ export async function runTui(opts: TuiOptions) {
       return;
     }
     exitRequested = true;
+    stopBackgroundPolling();
     client.stop();
     stopTuiSafely(() => tui.stop());
     process.exit(0);
@@ -758,6 +818,7 @@ export async function runTui(opts: TuiOptions) {
       setSession,
       refreshAgents,
       abortActive,
+      openBackgroundStatusOverlay,
       setActivityStatus,
       formatSessionKey,
       noteLocalRunId,
@@ -788,6 +849,11 @@ export async function runTui(opts: TuiOptions) {
   editor.onEscape = () => {
     if (chatLog.hasVisibleBtw()) {
       chatLog.dismissBtw();
+      tui.requestRender();
+      return;
+    }
+    if (tui.hasOverlay()) {
+      closeOverlay();
       tui.requestRender();
       return;
     }
@@ -849,6 +915,24 @@ export async function runTui(opts: TuiOptions) {
     showThinking = !showThinking;
     void loadHistory();
   };
+  function openBackgroundStatusOverlay() {
+    if (tui.hasOverlay()) {
+      closeOverlay();
+      tui.requestRender();
+      return;
+    }
+    const summary = backgroundStatus ?? {
+      activeSubagents: [],
+      cronFailures: [],
+      recentCompletions: [],
+    };
+    openOverlay(new BackgroundStatusOverlay(formatBackgroundStatusOverlay(summary)), {
+      nonCapturing: true,
+      width: "70%",
+      maxHeight: "60%",
+    });
+    tui.requestRender();
+  }
 
   tui.addInputListener((data) => {
     if (chatLog.hasVisibleBtw()) {
@@ -911,9 +995,11 @@ export async function runTui(opts: TuiOptions) {
     wasDisconnected = false;
     setConnectionStatus("connected");
     void (async () => {
+      startBackgroundPolling();
       await refreshAgents();
       updateHeader();
       await loadHistory();
+      await refreshBackgroundStatus();
       setConnectionStatus(reconnected ? "gateway reconnected" : "gateway connected", 4000);
       tui.requestRender();
       if (!autoMessageSent && autoMessage) {
@@ -929,6 +1015,8 @@ export async function runTui(opts: TuiOptions) {
     isConnected = false;
     wasDisconnected = true;
     historyLoaded = false;
+    stopBackgroundPolling();
+    backgroundStatus = null;
     const disconnectState = resolveGatewayDisconnectState(reason);
     setConnectionStatus(disconnectState.connectionStatus, 5000);
     setActivityStatus(disconnectState.activityStatus);

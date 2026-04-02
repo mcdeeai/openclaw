@@ -54,6 +54,11 @@ describe("tui slash commands", () => {
     expect(commands.some((command) => command.name === "context")).toBe(true);
     expect(commands.some((command) => command.name === "commands")).toBe(true);
   });
+
+  it("includes the background activity command", () => {
+    const commands = getSlashCommands({});
+    expect(commands.some((command) => command.name === "jobs")).toBe(true);
+  });
 });
 
 describe("resolveTuiSessionKey", () => {

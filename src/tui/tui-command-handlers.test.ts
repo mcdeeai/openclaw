@@ -24,6 +24,7 @@ function createHarness(params?: {
   const addUser = vi.fn();
   const addSystem = vi.fn();
   const requestRender = vi.fn();
+  const openBackgroundStatusOverlay = vi.fn();
   const noteLocalRunId = vi.fn();
   const noteLocalBtwRunId = vi.fn();
   const loadHistory =
@@ -53,6 +54,7 @@ function createHarness(params?: {
     setSession,
     refreshAgents: vi.fn(),
     abortActive: vi.fn(),
+    openBackgroundStatusOverlay,
     setActivityStatus,
     formatSessionKey: vi.fn(),
     applySessionInfoFromPatch: applySessionInfoFromPatch as never,
@@ -72,6 +74,7 @@ function createHarness(params?: {
     addUser,
     addSystem,
     requestRender,
+    openBackgroundStatusOverlay,
     loadHistory,
     refreshSessionInfo,
     applySessionInfoFromPatch,
@@ -222,6 +225,15 @@ describe("tui command handlers", () => {
     expect(addUser).not.toHaveBeenCalled();
     expect(addSystem).toHaveBeenCalledWith("not connected to gateway — message not sent");
     expect(setActivityStatus).toHaveBeenLastCalledWith("disconnected");
+  });
+
+  it("opens the background activity overlay for /jobs", async () => {
+    const { handleCommand, openBackgroundStatusOverlay, requestRender } = createHarness();
+
+    await handleCommand("/jobs");
+
+    expect(openBackgroundStatusOverlay).toHaveBeenCalledTimes(1);
+    expect(requestRender).toHaveBeenCalled();
   });
 
   it("rejects invalid /activation values before patching the session", async () => {

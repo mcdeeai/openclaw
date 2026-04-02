@@ -40,6 +40,7 @@ type CommandHandlerContext = {
   setSession: (key: string) => Promise<void>;
   refreshAgents: () => Promise<void>;
   abortActive: () => Promise<void>;
+  openBackgroundStatusOverlay?: () => void;
   setActivityStatus: (text: string) => void;
   formatSessionKey: (key: string) => string;
   applySessionInfoFromPatch: (result: SessionsPatchResult) => void;
@@ -69,6 +70,7 @@ export function createCommandHandlers(context: CommandHandlerContext) {
     setSession,
     refreshAgents,
     abortActive,
+    openBackgroundStatusOverlay,
     setActivityStatus,
     formatSessionKey,
     applySessionInfoFromPatch,
@@ -492,6 +494,9 @@ export function createCommandHandlers(context: CommandHandlerContext) {
         break;
       case "abort":
         await abortActive();
+        break;
+      case "jobs":
+        openBackgroundStatusOverlay?.();
         break;
       case "settings":
         openSettings();

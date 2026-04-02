@@ -94,6 +94,13 @@ export type GatewaySessionList = {
     > & {
       key: string;
       sessionId?: string;
+      status?: string;
+      startedAt?: number | null;
+      endedAt?: number | null;
+      runtimeMs?: number | null;
+      spawnedBy?: string;
+      parentSessionKey?: string;
+      subagentRole?: string;
       updatedAt?: number | null;
       fastMode?: boolean;
       sendPolicy?: string;
@@ -111,6 +118,23 @@ export type GatewaySessionList = {
       lastMessagePreview?: string;
     }
   >;
+};
+
+export type GatewayCronJob = {
+  id: string;
+  name: string;
+  enabled: boolean;
+  state?: {
+    consecutiveErrors?: number;
+    lastError?: string;
+    lastRunAtMs?: number;
+    runningAtMs?: number;
+  };
+};
+
+export type GatewayCronList = {
+  jobs: GatewayCronJob[];
+  total?: number;
 };
 
 export type GatewayAgentsList = {
@@ -247,6 +271,13 @@ export class GatewayChatClient {
 
   async listAgents() {
     return await this.client.request<GatewayAgentsList>("agents.list", {});
+  }
+
+  async listCronJobs() {
+    return await this.client.request<GatewayCronList>("cron.list", {
+      includeDisabled: true,
+      limit: 200,
+    });
   }
 
   async patchSession(opts: SessionsPatchParams): Promise<SessionsPatchResult> {
