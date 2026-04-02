@@ -20,6 +20,8 @@ const REBIND_ACTIONS = [
   "thinkingToggle",
   "toggleAllTools",
   "toggleTool",
+  "viewDiff",
+  "viewFile",
 ];
 
 export type ParsedCommand = {
@@ -140,6 +142,11 @@ export function getSlashCommands(options: SlashCommandOptions = {}): SlashComman
     },
     { name: "abort", description: "Abort active run" },
     { name: "jobs", description: "Show background activity summary" },
+    { name: "view", description: "Open a file viewer overlay for a path" },
+    {
+      name: "diff",
+      description: "Open a git diff overlay for the current working directory or file",
+    },
     {
       name: "rebind",
       description: "Rebind a TUI shortcut for this session",
@@ -236,6 +243,8 @@ export function helpText(options: SlashCommandOptions = {}): string {
     "/new or /reset",
     "/abort",
     "/jobs",
+    "/view <path>",
+    "/diff [path]",
     "/settings",
     "/exit",
   ].join("\n");

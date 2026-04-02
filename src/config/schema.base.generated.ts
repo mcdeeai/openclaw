@@ -14151,6 +14151,16 @@ export const GENERATED_BASE_CONFIG_SCHEMA = {
       help: "Shortcut for toggling thinking visibility in the current session.",
       tags: ["advanced"],
     },
+    "tui.keybindings.viewDiff": {
+      label: "Diff Viewer Shortcut",
+      help: "Shortcut for opening the git diff viewer in the current working directory.",
+      tags: ["advanced"],
+    },
+    "tui.keybindings.viewFile": {
+      label: "File Viewer Shortcut",
+      help: "Shortcut for reopening the most recently viewed file overlay.",
+      tags: ["advanced"],
+    },
     "tui.keybindings.toggleAllTools": {
       label: "Toggle All Tools Shortcut",
       help: "Shortcut for expanding or collapsing all tool output blocks.",

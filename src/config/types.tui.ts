@@ -7,6 +7,8 @@ export type TuiKeybindingAction =
   | "sessionSwitcher"
   | "sessionSwitcherLegacy"
   | "thinkingToggle"
+  | "viewDiff"
+  | "viewFile"
   | "toggleAllTools"
   | "toggleTool";
 

@@ -41,6 +41,8 @@ type CommandHandlerContext = {
   abortActive: () => Promise<void>;
   openBackgroundStatusOverlay?: () => void;
   openShortcutHelpOverlay?: () => void;
+  openFileViewerOverlay?: (path: string) => Promise<void>;
+  openDiffViewerOverlay?: (path?: string) => Promise<void>;
   setActivityStatus: (text: string) => void;
   formatSessionKey: (key: string) => string;
   agentNames?: Map<string, string>;
@@ -74,6 +76,8 @@ export function createCommandHandlers(context: CommandHandlerContext) {
     abortActive,
     openBackgroundStatusOverlay,
     openShortcutHelpOverlay,
+    openFileViewerOverlay,
+    openDiffViewerOverlay,
     setActivityStatus,
     formatSessionKey,
     agentNames,
@@ -499,6 +503,24 @@ export function createCommandHandlers(context: CommandHandlerContext) {
         break;
       case "jobs":
         openBackgroundStatusOverlay?.();
+        break;
+      case "view":
+        if (!args) {
+          chatLog.addSystem("usage: /view <path>");
+          break;
+        }
+        if (!openFileViewerOverlay) {
+          chatLog.addSystem("file viewer unavailable");
+          break;
+        }
+        await openFileViewerOverlay(args);
+        break;
+      case "diff":
+        if (!openDiffViewerOverlay) {
+          chatLog.addSystem("diff viewer unavailable");
+          break;
+        }
+        await openDiffViewerOverlay(args || undefined);
         break;
       case "rebind": {
         const [action, ...sequenceParts] = args.split(/\s+/).filter(Boolean);

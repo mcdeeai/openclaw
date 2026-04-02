@@ -35,6 +35,8 @@ describe("getSlashCommands", () => {
   it("includes keyboard help aliases", () => {
     const commands = getSlashCommands();
 
+    expect(commands.some((command) => command.name === "view")).toBe(true);
+    expect(commands.some((command) => command.name === "diff")).toBe(true);
     expect(commands.some((command) => command.name === "keys")).toBe(true);
     expect(commands.some((command) => command.name === "rebind")).toBe(true);
     expect(commands.some((command) => command.name === "shortcuts")).toBe(true);
@@ -64,5 +66,7 @@ describe("helpText", () => {
     expect(output).toContain("/keys");
     expect(output).toContain("/help keys");
     expect(output).toContain("/rebind <action> <key>");
+    expect(output).toContain("/view <path>");
+    expect(output).toContain("/diff [path]");
   });
 });

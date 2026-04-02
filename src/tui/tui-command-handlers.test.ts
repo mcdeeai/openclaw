@@ -27,6 +27,8 @@ function createHarness(params?: {
   const requestRender = vi.fn();
   const openBackgroundStatusOverlay = vi.fn();
   const openShortcutHelpOverlay = vi.fn();
+  const openFileViewerOverlay = vi.fn().mockResolvedValue(undefined);
+  const openDiffViewerOverlay = vi.fn().mockResolvedValue(undefined);
   const noteLocalRunId = vi.fn();
   const noteLocalBtwRunId = vi.fn();
   const loadHistory =
@@ -64,6 +66,8 @@ function createHarness(params?: {
     abortActive: vi.fn(),
     openBackgroundStatusOverlay,
     openShortcutHelpOverlay,
+    openFileViewerOverlay,
+    openDiffViewerOverlay,
     setActivityStatus,
     formatSessionKey: vi.fn(),
     applySessionInfoFromPatch: applySessionInfoFromPatch as never,
@@ -86,6 +90,8 @@ function createHarness(params?: {
     requestRender,
     openBackgroundStatusOverlay,
     openShortcutHelpOverlay,
+    openFileViewerOverlay,
+    openDiffViewerOverlay,
     loadHistory,
     refreshSessionInfo,
     applySessionInfoFromPatch,
@@ -256,6 +262,26 @@ describe("tui command handlers", () => {
     await handleCommand("/help keys");
 
     expect(openShortcutHelpOverlay).toHaveBeenCalledTimes(3);
+    expect(requestRender).toHaveBeenCalled();
+  });
+
+  it("opens the file viewer overlay for /view", async () => {
+    const { handleCommand, openFileViewerOverlay, requestRender } = createHarness();
+
+    await handleCommand("/view src/tui/tui.ts");
+
+    expect(openFileViewerOverlay).toHaveBeenCalledWith("src/tui/tui.ts");
+    expect(requestRender).toHaveBeenCalled();
+  });
+
+  it("opens the diff viewer overlay for /diff with and without a path", async () => {
+    const { handleCommand, openDiffViewerOverlay, requestRender } = createHarness();
+
+    await handleCommand("/diff");
+    await handleCommand("/diff src/tui/tui.ts");
+
+    expect(openDiffViewerOverlay).toHaveBeenNthCalledWith(1, undefined);
+    expect(openDiffViewerOverlay).toHaveBeenNthCalledWith(2, "src/tui/tui.ts");
     expect(requestRender).toHaveBeenCalled();
   });
 

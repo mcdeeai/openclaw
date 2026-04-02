@@ -1012,6 +1012,9 @@ export const FIELD_HELP: Record<string, string> = {
     "Compatibility shortcut for opening the session switcher. The default remains ctrl+p.",
   "tui.keybindings.thinkingToggle":
     "Shortcut for toggling thinking visibility in the current session.",
+  "tui.keybindings.viewDiff":
+    "Shortcut for opening the git diff viewer in the current working directory.",
+  "tui.keybindings.viewFile": "Shortcut for reopening the most recently viewed file overlay.",
   "tui.keybindings.toggleAllTools": "Shortcut for expanding or collapsing all tool output blocks.",
   "tui.keybindings.toggleTool":
     "Shortcut for expanding or collapsing the currently selected tool when the composer is empty.",

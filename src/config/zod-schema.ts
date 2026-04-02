@@ -247,6 +247,8 @@ const TuiSchema = z
         sessionSwitcher: z.string().min(1).optional(),
         sessionSwitcherLegacy: z.string().min(1).optional(),
         thinkingToggle: z.string().min(1).optional(),
+        viewDiff: z.string().min(1).optional(),
+        viewFile: z.string().min(1).optional(),
         toggleAllTools: z.string().min(1).optional(),
         toggleTool: z.string().min(1).optional(),
       })

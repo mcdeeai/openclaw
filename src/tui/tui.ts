@@ -17,6 +17,7 @@ import {
   parseAgentSessionKey,
 } from "../routing/session-key.js";
 import { getSlashCommands } from "./commands.js";
+import { ArtifactViewerOverlay } from "./components/artifact-viewer-overlay.js";
 import { BackgroundStatusOverlay } from "./components/background-status-overlay.js";
 import { ChatLog } from "./components/chat-log.js";
 import { CustomEditor } from "./components/custom-editor.js";
@@ -25,6 +26,7 @@ import { GatewayChatClient } from "./gateway-chat.js";
 import { createTuiKeybindingResolver } from "./shortcut-bindings.js";
 import { buildShortcutHelpContent } from "./shortcut-help.js";
 import { editorTheme, theme } from "./theme/theme.js";
+import { readArtifactFile, readGitDiff } from "./tui-artifact-viewer.js";
 import {
   formatBackgroundStatusIndicator,
   formatBackgroundStatusOverlay,
@@ -229,6 +231,7 @@ export async function runTui(opts: TuiOptions) {
   let backgroundStatus: BackgroundStatusSnapshot | null = null;
   let sessionCount: number | null = null;
   let backgroundPollTimer: NodeJS.Timeout | null = null;
+  let lastViewedFilePath: string | null = null;
   const localRunIds = new Set<string>();
   const localBtwRunIds = new Set<string>();
 
@@ -833,6 +836,8 @@ export async function runTui(opts: TuiOptions) {
       abortActive,
       openBackgroundStatusOverlay,
       openShortcutHelpOverlay,
+      openFileViewerOverlay,
+      openDiffViewerOverlay,
       setActivityStatus,
       formatSessionKey,
       agentNames,
@@ -948,6 +953,17 @@ export async function runTui(opts: TuiOptions) {
     showThinking = !showThinking;
     void loadHistory();
   };
+  editor.onViewDiff = () => {
+    void openDiffViewerOverlay();
+  };
+  editor.onViewFile = () => {
+    if (!lastViewedFilePath) {
+      chatLog.addSystem("no recent file viewer target; use /view <path>");
+      tui.requestRender();
+      return;
+    }
+    void openFileViewerOverlay(lastViewedFilePath);
+  };
   function openBackgroundStatusOverlay() {
     if (tui.hasOverlay()) {
       closeOverlay();
@@ -990,6 +1006,61 @@ export async function runTui(opts: TuiOptions) {
         maxHeight: "60%",
       },
     );
+    tui.requestRender();
+  }
+
+  async function openFileViewerOverlay(inputPath: string) {
+    try {
+      const content = await readArtifactFile({
+        cwd: process.cwd(),
+        inputPath,
+      });
+      lastViewedFilePath = inputPath;
+      openOverlay(
+        new ArtifactViewerOverlay({
+          content,
+          onClose: () => {
+            closeOverlay();
+            tui.requestRender();
+          },
+        }),
+        {
+          nonCapturing: true,
+          width: "80%",
+          maxHeight: "70%",
+        },
+      );
+      setActivityStatus("viewing file");
+    } catch (error) {
+      chatLog.addSystem(`view failed: ${String(error)}`);
+    }
+    tui.requestRender();
+  }
+
+  async function openDiffViewerOverlay(inputPath?: string) {
+    try {
+      const content = await readGitDiff({
+        cwd: process.cwd(),
+        inputPath,
+      });
+      openOverlay(
+        new ArtifactViewerOverlay({
+          content,
+          onClose: () => {
+            closeOverlay();
+            tui.requestRender();
+          },
+        }),
+        {
+          nonCapturing: true,
+          width: "80%",
+          maxHeight: "70%",
+        },
+      );
+      setActivityStatus(inputPath ? "viewing file diff" : "viewing git diff");
+    } catch (error) {
+      chatLog.addSystem(`diff failed: ${String(error)}`);
+    }
     tui.requestRender();
   }
 

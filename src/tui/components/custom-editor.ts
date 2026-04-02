@@ -16,6 +16,8 @@ export class CustomEditor extends Editor {
   onCtrlQuestion?: () => void;
   onShiftTab?: () => void;
   onAltEnter?: () => void;
+  onViewDiff?: () => void;
+  onViewFile?: () => void;
 
   constructor(
     tui: ConstructorParameters<typeof Editor>[0],
@@ -57,6 +59,14 @@ export class CustomEditor extends Editor {
     }
     if (this.keybindings.matches("thinkingToggle", data) && this.onCtrlT) {
       this.onCtrlT();
+      return;
+    }
+    if (this.keybindings.matches("viewDiff", data) && this.onViewDiff) {
+      this.onViewDiff();
+      return;
+    }
+    if (this.keybindings.matches("viewFile", data) && this.onViewFile) {
+      this.onViewFile();
       return;
     }
     if (this.keybindings.matches("prevTool", data) && this.onShiftTab) {

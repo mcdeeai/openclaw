@@ -559,6 +559,8 @@ export const FIELD_LABELS: Record<string, string> = {
   "tui.keybindings.sessionSwitcher": "Session Switcher Shortcut",
   "tui.keybindings.sessionSwitcherLegacy": "Legacy Session Switcher Shortcut",
   "tui.keybindings.thinkingToggle": "Thinking Toggle Shortcut",
+  "tui.keybindings.viewDiff": "Diff Viewer Shortcut",
+  "tui.keybindings.viewFile": "File Viewer Shortcut",
   "tui.keybindings.toggleAllTools": "Toggle All Tools Shortcut",
   "tui.keybindings.toggleTool": "Toggle Tool Shortcut",
   "browser.evaluateEnabled": "Browser Evaluate Enabled",

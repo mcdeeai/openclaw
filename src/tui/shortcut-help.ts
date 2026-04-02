@@ -82,10 +82,12 @@ export function buildShortcutHelpSections(
 
   const overlayEntries = [
     `${getShortcutBinding(CUSTOM_EDITOR_SHORTCUTS, "helpOverlay")?.display ?? "Ctrl+?"} — Open keyboard shortcut help`,
+    `${getShortcutBinding(CUSTOM_EDITOR_SHORTCUTS, "viewFile")?.display ?? "Unassigned"} — Reopen the most recent file viewer`,
+    `${getShortcutBinding(CUSTOM_EDITOR_SHORTCUTS, "viewDiff")?.display ?? "Unassigned"} — Open git diff for the current working directory`,
   ];
   takeCommandEntries(
     commands,
-    ["/sessions", "/jobs", "/keys", "/shortcuts", "/help keys", "/settings"],
+    ["/sessions", "/jobs", "/view", "/diff", "/keys", "/shortcuts", "/help keys", "/settings"],
     overlayEntries,
     consumed,
   );

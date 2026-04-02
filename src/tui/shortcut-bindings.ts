@@ -1,5 +1,6 @@
 import { Key, matchesKey, type KeyId } from "@mariozechner/pi-tui";
 import type { TuiKeybindingAction, TuiKeybindingsConfig } from "../config/types.tui.js";
+import { formatUnassignedBindingDisplay, hasAssignedBinding } from "./tui-artifact-viewer.js";
 
 export type ShortcutBinding = {
   id: TuiKeybindingAction;
@@ -19,6 +20,8 @@ const EDITOR_SHORTCUT_ACTIONS = [
   "sessionSwitcher",
   "agentPicker",
   "thinkingToggle",
+  "viewDiff",
+  "viewFile",
   "prevTool",
 ] as const satisfies readonly TuiKeybindingAction[];
 
@@ -35,6 +38,8 @@ export const DEFAULT_TUI_KEYBINDINGS: ResolvedTuiKeybindingMap = {
   sessionSwitcher: "ctrl+s",
   agentPicker: "ctrl+g",
   thinkingToggle: "ctrl+t",
+  viewDiff: "",
+  viewFile: "",
   prevTool: "shift+tab",
   nextTool: "tab",
   toggleTool: "enter",
@@ -55,6 +60,7 @@ const KEY_DISPLAY_OVERRIDES: Record<string, string> = {
   "ctrl+p": "Ctrl+P",
   "ctrl+s": "Ctrl+S",
   "ctrl+t": "Ctrl+T",
+  "": "Unassigned",
   enter: "Enter",
   "shift+tab": "Shift+Tab",
   tab: "Tab",
@@ -89,6 +95,14 @@ function getMatchableSequences(sequence: string): KeyId[] {
 
 function createBinding(id: TuiKeybindingAction, sequence: string): ShortcutBinding {
   const normalized = normalizeKeySequence(sequence);
+  if (!hasAssignedBinding(normalized)) {
+    return {
+      id,
+      sequence: "",
+      display: formatUnassignedBindingDisplay(),
+      matches: () => false,
+    };
+  }
   const matchableSequences = getMatchableSequences(normalized);
   return {
     id,

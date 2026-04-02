@@ -43,11 +43,23 @@ describe("tui keybindings", () => {
 
     resolver.rebind("helpOverlay", "ctrl+h");
     resolver.rebind("toggleAllTools", "ctrl+e");
+    resolver.rebind("viewDiff", "ctrl+d");
+    resolver.rebind("viewFile", "ctrl+f");
 
     const content = buildShortcutHelpContent();
 
     expect(content).toContain("Ctrl+H");
     expect(content).toContain("Ctrl+E");
+    expect(content).toContain("Ctrl+D");
+    expect(content).toContain("Ctrl+F");
     expect(CUSTOM_EDITOR_SHORTCUTS.some((binding) => binding.id === "helpOverlay")).toBe(true);
+  });
+
+  it("leaves view actions unassigned by default", () => {
+    const resolver = createTuiKeybindingResolver();
+
+    expect(resolver.getBindings().viewDiff).toBe("");
+    expect(resolver.getBindings().viewFile).toBe("");
+    expect(resolver.getBinding("viewDiff").matches("ctrl+d")).toBe(false);
   });
 });
