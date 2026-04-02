@@ -7,17 +7,13 @@ import {
   resolveResponseUsageMode,
 } from "../auto-reply/thinking.js";
 import type { SessionsPatchResult } from "../gateway/protocol/index.js";
-import { formatRelativeTimestamp } from "../infra/format-time/format-relative.ts";
 import { normalizeAgentId } from "../routing/session-key.js";
 import { helpText, parseCommand } from "./commands.js";
 import type { ChatLog } from "./components/chat-log.js";
-import {
-  createFilterableSelectList,
-  createSearchableSelectList,
-  createSettingsList,
-} from "./components/selectors.js";
+import { createSearchableSelectList, createSettingsList } from "./components/selectors.js";
 import type { GatewayChatClient } from "./gateway-chat.js";
 import { sanitizeRenderableText } from "./tui-formatters.js";
+import { createSessionSwitcherOverlay } from "./tui-session-switcher.js";
 import { formatStatusSummary } from "./tui-status-summary.js";
 import type {
   AgentSummary,
@@ -43,6 +39,7 @@ type CommandHandlerContext = {
   openBackgroundStatusOverlay?: () => void;
   setActivityStatus: (text: string) => void;
   formatSessionKey: (key: string) => string;
+  agentNames?: Map<string, string>;
   applySessionInfoFromPatch: (result: SessionsPatchResult) => void;
   noteLocalRunId: (runId: string) => void;
   noteLocalBtwRunId?: (runId: string) => void;
@@ -73,6 +70,7 @@ export function createCommandHandlers(context: CommandHandlerContext) {
     openBackgroundStatusOverlay,
     setActivityStatus,
     formatSessionKey,
+    agentNames,
     applySessionInfoFromPatch,
     noteLocalBtwRunId,
     forgetLocalRunId,
@@ -168,35 +166,12 @@ export function createCommandHandlers(context: CommandHandlerContext) {
         includeLastMessage: true,
         agentId: state.currentAgentId,
       });
-      const items = result.sessions.map((session) => {
-        const title = session.derivedTitle ?? session.displayName;
-        const formattedKey = formatSessionKey(session.key);
-        // Avoid redundant "title (key)" when title matches key
-        const label = title && title !== formattedKey ? `${title} (${formattedKey})` : formattedKey;
-        // Build description: time + message preview
-        const timePart = session.updatedAt
-          ? formatRelativeTimestamp(session.updatedAt, { dateFallback: true, fallback: "" })
-          : "";
-        const preview = session.lastMessagePreview?.replace(/\s+/g, " ").trim();
-        const description =
-          timePart && preview ? `${timePart} · ${preview}` : (preview ?? timePart);
-        return {
-          value: session.key,
-          label,
-          description,
-          searchText: [
-            session.displayName,
-            session.label,
-            session.subject,
-            session.sessionId,
-            session.key,
-            session.lastMessagePreview,
-          ]
-            .filter(Boolean)
-            .join(" "),
-        };
+      const selector = createSessionSwitcherOverlay({
+        sessions: result.sessions,
+        formatSessionKey,
+        agentNames,
+        maxVisible: 9,
       });
-      const selector = createFilterableSelectList(items, 9);
       openSelector(selector, async (value) => {
         await setSession(value);
       });

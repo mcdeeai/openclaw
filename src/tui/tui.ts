@@ -821,6 +821,7 @@ export async function runTui(opts: TuiOptions) {
       openBackgroundStatusOverlay,
       setActivityStatus,
       formatSessionKey,
+      agentNames,
       noteLocalRunId,
       noteLocalBtwRunId,
       forgetLocalRunId,
@@ -909,6 +910,12 @@ export async function runTui(opts: TuiOptions) {
     void openAgentSelector();
   };
   editor.onCtrlP = () => {
+    void openSessionSelector();
+  };
+  editor.onCtrlS = () => {
+    if (editor.getText().length > 0 || editor.isShowingAutocomplete()) {
+      return;
+    }
     void openSessionSelector();
   };
   editor.onCtrlT = () => {
