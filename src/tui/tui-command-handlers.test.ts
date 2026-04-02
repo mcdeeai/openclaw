@@ -25,6 +25,7 @@ function createHarness(params?: {
   const addSystem = vi.fn();
   const requestRender = vi.fn();
   const openBackgroundStatusOverlay = vi.fn();
+  const openShortcutHelpOverlay = vi.fn();
   const noteLocalRunId = vi.fn();
   const noteLocalBtwRunId = vi.fn();
   const loadHistory =
@@ -55,6 +56,7 @@ function createHarness(params?: {
     refreshAgents: vi.fn(),
     abortActive: vi.fn(),
     openBackgroundStatusOverlay,
+    openShortcutHelpOverlay,
     setActivityStatus,
     formatSessionKey: vi.fn(),
     applySessionInfoFromPatch: applySessionInfoFromPatch as never,
@@ -75,6 +77,7 @@ function createHarness(params?: {
     addSystem,
     requestRender,
     openBackgroundStatusOverlay,
+    openShortcutHelpOverlay,
     loadHistory,
     refreshSessionInfo,
     applySessionInfoFromPatch,
@@ -233,6 +236,17 @@ describe("tui command handlers", () => {
     await handleCommand("/jobs");
 
     expect(openBackgroundStatusOverlay).toHaveBeenCalledTimes(1);
+    expect(requestRender).toHaveBeenCalled();
+  });
+
+  it("opens the keyboard shortcut overlay for /keys aliases", async () => {
+    const { handleCommand, openShortcutHelpOverlay, requestRender } = createHarness();
+
+    await handleCommand("/keys");
+    await handleCommand("/shortcuts");
+    await handleCommand("/help keys");
+
+    expect(openShortcutHelpOverlay).toHaveBeenCalledTimes(3);
     expect(requestRender).toHaveBeenCalled();
   });
 

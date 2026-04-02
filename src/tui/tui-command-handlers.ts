@@ -11,7 +11,9 @@ import { normalizeAgentId } from "../routing/session-key.js";
 import { helpText, parseCommand } from "./commands.js";
 import type { ChatLog } from "./components/chat-log.js";
 import { createSearchableSelectList, createSettingsList } from "./components/selectors.js";
+import { ShortcutHelpOverlay } from "./components/shortcut-help-overlay.js";
 import type { GatewayChatClient } from "./gateway-chat.js";
+import { buildShortcutHelpContent } from "./shortcut-help.js";
 import { sanitizeRenderableText } from "./tui-formatters.js";
 import { createSessionSwitcherOverlay } from "./tui-session-switcher.js";
 import { formatStatusSummary } from "./tui-status-summary.js";
@@ -37,6 +39,7 @@ type CommandHandlerContext = {
   refreshAgents: () => Promise<void>;
   abortActive: () => Promise<void>;
   openBackgroundStatusOverlay?: () => void;
+  openShortcutHelpOverlay?: () => void;
   setActivityStatus: (text: string) => void;
   formatSessionKey: (key: string) => string;
   agentNames?: Map<string, string>;
@@ -68,6 +71,7 @@ export function createCommandHandlers(context: CommandHandlerContext) {
     refreshAgents,
     abortActive,
     openBackgroundStatusOverlay,
+    openShortcutHelpOverlay,
     setActivityStatus,
     formatSessionKey,
     agentNames,
@@ -218,6 +222,22 @@ export function createCommandHandlers(context: CommandHandlerContext) {
     tui.requestRender();
   };
 
+  const openShortcutHelp = () => {
+    if (openShortcutHelpOverlay) {
+      openShortcutHelpOverlay();
+      return;
+    }
+    const overlay = new ShortcutHelpOverlay({
+      content: buildShortcutHelpContent({
+        provider: state.sessionInfo.modelProvider,
+        model: state.sessionInfo.model,
+      }),
+      onClose: closeOverlayAndRender,
+    });
+    openOverlay(overlay);
+    tui.requestRender();
+  };
+
   const handleCommand = async (raw: string) => {
     const { name, args } = parseCommand(raw);
     if (!name) {
@@ -225,6 +245,10 @@ export function createCommandHandlers(context: CommandHandlerContext) {
     }
     switch (name) {
       case "help":
+        if (args.toLowerCase() === "keys" || args.toLowerCase() === "shortcuts") {
+          openShortcutHelp();
+          break;
+        }
         chatLog.addSystem(
           helpText({
             provider: state.sessionInfo.modelProvider,
@@ -472,6 +496,9 @@ export function createCommandHandlers(context: CommandHandlerContext) {
         break;
       case "jobs":
         openBackgroundStatusOverlay?.();
+        break;
+      case "keys":
+        openShortcutHelp();
         break;
       case "settings":
         openSettings();

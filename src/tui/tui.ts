@@ -20,7 +20,10 @@ import { getSlashCommands } from "./commands.js";
 import { BackgroundStatusOverlay } from "./components/background-status-overlay.js";
 import { ChatLog } from "./components/chat-log.js";
 import { CustomEditor } from "./components/custom-editor.js";
+import { ShortcutHelpOverlay } from "./components/shortcut-help-overlay.js";
 import { GatewayChatClient } from "./gateway-chat.js";
+import { GLOBAL_TUI_SHORTCUTS, matchesShortcutBinding } from "./shortcut-bindings.js";
+import { buildShortcutHelpContent } from "./shortcut-help.js";
 import { editorTheme, theme } from "./theme/theme.js";
 import {
   formatBackgroundStatusIndicator,
@@ -222,6 +225,7 @@ export async function runTui(opts: TuiOptions) {
   let toolsExpanded = false;
   let showThinking = false;
   let pairingHintShown = false;
+  let shortcutHintShown = false;
   let backgroundStatus: BackgroundStatusSnapshot | null = null;
   let sessionCount: number | null = null;
   let backgroundPollTimer: NodeJS.Timeout | null = null;
@@ -827,6 +831,7 @@ export async function runTui(opts: TuiOptions) {
       refreshAgents,
       abortActive,
       openBackgroundStatusOverlay,
+      openShortcutHelpOverlay,
       setActivityStatus,
       formatSessionKey,
       agentNames,
@@ -849,6 +854,14 @@ export async function runTui(opts: TuiOptions) {
     handleCommand,
     sendMessage,
     handleBangLine: runLocalShellLine,
+    showFirstMessageHint: () => {
+      if (shortcutHintShown) {
+        return;
+      }
+      shortcutHintShown = true;
+      chatLog.addSystem("hint: Ctrl+? or /keys for help");
+      tui.requestRender();
+    },
   });
   editor.onSubmit = createSubmitBurstCoalescer({
     submit: submitHandler,
@@ -926,6 +939,9 @@ export async function runTui(opts: TuiOptions) {
     }
     void openSessionSelector();
   };
+  editor.onCtrlQuestion = () => {
+    openShortcutHelpOverlay();
+  };
   editor.onCtrlT = () => {
     showThinking = !showThinking;
     void loadHistory();
@@ -949,6 +965,32 @@ export async function runTui(opts: TuiOptions) {
     tui.requestRender();
   }
 
+  function openShortcutHelpOverlay() {
+    if (tui.hasOverlay()) {
+      closeOverlay();
+      tui.requestRender();
+      return;
+    }
+    openOverlay(
+      new ShortcutHelpOverlay({
+        content: buildShortcutHelpContent({
+          cfg: config,
+          provider: sessionInfo.modelProvider,
+          model: sessionInfo.model,
+        }),
+        onClose: () => {
+          closeOverlay();
+          tui.requestRender();
+        },
+      }),
+      {
+        width: "70%",
+        maxHeight: "60%",
+      },
+    );
+    tui.requestRender();
+  }
+
   tui.addInputListener((data) => {
     if (chatLog.hasVisibleBtw()) {
       return undefined;
@@ -956,7 +998,12 @@ export async function runTui(opts: TuiOptions) {
     if (editor.getText().length > 0 || editor.isShowingAutocomplete()) {
       return undefined;
     }
-    if (matchesKey(data, Key.tab)) {
+    if (
+      matchesShortcutBinding(
+        data,
+        GLOBAL_TUI_SHORTCUTS.find((binding) => binding.id === "toolNext")!,
+      )
+    ) {
       if (!chatLog.selectNextTool()) {
         return undefined;
       }
@@ -964,7 +1011,12 @@ export async function runTui(opts: TuiOptions) {
       tui.requestRender();
       return { consume: true };
     }
-    if (matchesKey(data, Key.enter)) {
+    if (
+      matchesShortcutBinding(
+        data,
+        GLOBAL_TUI_SHORTCUTS.find((binding) => binding.id === "toolToggleSelected")!,
+      )
+    ) {
       const toggled = chatLog.toggleSelectedTool();
       if (!toggled) {
         return undefined;

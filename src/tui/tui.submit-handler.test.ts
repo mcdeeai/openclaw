@@ -58,6 +58,16 @@ describe("createEditorSubmitHandler", () => {
     expect(handleCommand).not.toHaveBeenCalled();
     expect(handleBangLine).not.toHaveBeenCalled();
   });
+
+  it("shows the first-message hint once, then suppresses it", () => {
+    const { showFirstMessageHint, onSubmit } = createSubmitHarness();
+
+    onSubmit("hello");
+    onSubmit("again");
+    onSubmit("/status");
+
+    expect(showFirstMessageHint).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("createSubmitBurstCoalescer", () => {

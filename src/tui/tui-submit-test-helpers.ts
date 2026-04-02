@@ -11,6 +11,7 @@ export type SubmitHarness = {
   handleCommand: MockFn;
   sendMessage: MockFn;
   handleBangLine: MockFn;
+  showFirstMessageHint: MockFn;
   onSubmit: (text: string) => void;
 };
 
@@ -22,11 +23,13 @@ export function createSubmitHarness(): SubmitHarness {
   const handleCommand = vi.fn();
   const sendMessage = vi.fn();
   const handleBangLine = vi.fn();
+  const showFirstMessageHint = vi.fn();
   const onSubmit = createEditorSubmitHandler({
     editor,
     handleCommand,
     sendMessage,
     handleBangLine,
+    showFirstMessageHint,
   });
-  return { editor, handleCommand, sendMessage, handleBangLine, onSubmit };
+  return { editor, handleCommand, sendMessage, handleBangLine, showFirstMessageHint, onSubmit };
 }

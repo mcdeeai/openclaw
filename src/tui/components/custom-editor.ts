@@ -1,4 +1,26 @@
 import { Editor, Key, matchesKey } from "@mariozechner/pi-tui";
+import { CUSTOM_EDITOR_SHORTCUTS, matchesShortcutBinding } from "../shortcut-bindings.js";
+
+const shortcutHelpBinding = CUSTOM_EDITOR_SHORTCUTS.find(
+  (binding) => binding.id === "shortcutHelp",
+);
+const modelPickerBinding = CUSTOM_EDITOR_SHORTCUTS.find((binding) => binding.id === "modelPicker");
+const toolsToggleAllBinding = CUSTOM_EDITOR_SHORTCUTS.find(
+  (binding) => binding.id === "toolsToggleAll",
+);
+const sessionPickerLegacyBinding = CUSTOM_EDITOR_SHORTCUTS.find(
+  (binding) => binding.id === "sessionPickerLegacy",
+);
+const sessionPickerBinding = CUSTOM_EDITOR_SHORTCUTS.find(
+  (binding) => binding.id === "sessionPicker",
+);
+const agentPickerBinding = CUSTOM_EDITOR_SHORTCUTS.find((binding) => binding.id === "agentPicker");
+const thinkingToggleBinding = CUSTOM_EDITOR_SHORTCUTS.find(
+  (binding) => binding.id === "thinkingToggle",
+);
+const toolPreviousBinding = CUSTOM_EDITOR_SHORTCUTS.find(
+  (binding) => binding.id === "toolPrevious",
+);
 
 export class CustomEditor extends Editor {
   onEscape?: () => void;
@@ -10,6 +32,7 @@ export class CustomEditor extends Editor {
   onCtrlP?: () => void;
   onCtrlS?: () => void;
   onCtrlT?: () => void;
+  onCtrlQuestion?: () => void;
   onShiftTab?: () => void;
   onAltEnter?: () => void;
 
@@ -18,31 +41,59 @@ export class CustomEditor extends Editor {
       this.onAltEnter();
       return;
     }
-    if (matchesKey(data, Key.ctrl("l")) && this.onCtrlL) {
+    if (
+      shortcutHelpBinding &&
+      matchesShortcutBinding(data, shortcutHelpBinding) &&
+      this.onCtrlQuestion
+    ) {
+      this.onCtrlQuestion();
+      return;
+    }
+    if (modelPickerBinding && matchesShortcutBinding(data, modelPickerBinding) && this.onCtrlL) {
       this.onCtrlL();
       return;
     }
-    if (matchesKey(data, Key.ctrl("o")) && this.onCtrlO) {
+    if (
+      toolsToggleAllBinding &&
+      matchesShortcutBinding(data, toolsToggleAllBinding) &&
+      this.onCtrlO
+    ) {
       this.onCtrlO();
       return;
     }
-    if (matchesKey(data, Key.ctrl("p")) && this.onCtrlP) {
+    if (
+      sessionPickerLegacyBinding &&
+      matchesShortcutBinding(data, sessionPickerLegacyBinding) &&
+      this.onCtrlP
+    ) {
       this.onCtrlP();
       return;
     }
-    if (matchesKey(data, Key.ctrl("s")) && this.onCtrlS) {
+    if (
+      sessionPickerBinding &&
+      matchesShortcutBinding(data, sessionPickerBinding) &&
+      this.onCtrlS
+    ) {
       this.onCtrlS();
       return;
     }
-    if (matchesKey(data, Key.ctrl("g")) && this.onCtrlG) {
+    if (agentPickerBinding && matchesShortcutBinding(data, agentPickerBinding) && this.onCtrlG) {
       this.onCtrlG();
       return;
     }
-    if (matchesKey(data, Key.ctrl("t")) && this.onCtrlT) {
+    if (
+      thinkingToggleBinding &&
+      matchesShortcutBinding(data, thinkingToggleBinding) &&
+      this.onCtrlT
+    ) {
       this.onCtrlT();
       return;
     }
-    if (matchesKey(data, Key.shift("tab")) && this.onShiftTab) {
+    if (
+      toolPreviousBinding &&
+      matchesShortcutBinding(data, toolPreviousBinding) &&
+      this.onShiftTab
+    ) {
       this.onShiftTab();
       return;
     }

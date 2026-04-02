@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { getSlashCommands, helpText, parseCommand } from "./commands.js";
+import {
+  getSlashCommandReferenceEntries,
+  getSlashCommands,
+  helpText,
+  parseCommand,
+} from "./commands.js";
 
 describe("parseCommand", () => {
   it("normalizes aliases and keeps command args", () => {
     expect(parseCommand("/elev full")).toEqual({ name: "elevated", args: "full" });
+    expect(parseCommand("/thinking high")).toEqual({ name: "think", args: "high" });
+    expect(parseCommand("/shortcuts")).toEqual({ name: "keys", args: "" });
   });
 
   it("returns empty name for empty input", () => {
@@ -24,6 +31,27 @@ describe("getSlashCommands", () => {
       { value: "always", label: "always" },
     ]);
   });
+
+  it("includes keyboard help aliases", () => {
+    const commands = getSlashCommands();
+
+    expect(commands.some((command) => command.name === "keys")).toBe(true);
+    expect(commands.some((command) => command.name === "shortcuts")).toBe(true);
+    expect(commands.some((command) => command.name === "thinking")).toBe(true);
+  });
+});
+
+describe("getSlashCommandReferenceEntries", () => {
+  it("documents the help keys alias", () => {
+    const entries = getSlashCommandReferenceEntries();
+
+    expect(entries).toContainEqual(
+      expect.objectContaining({
+        invocation: "/help keys",
+        canonicalName: "keys",
+      }),
+    );
+  });
 });
 
 describe("helpText", () => {
@@ -31,5 +59,8 @@ describe("helpText", () => {
     const output = helpText();
     expect(output).toContain("/elevated <on|off|ask|full>");
     expect(output).toContain("/elev <on|off|ask|full>");
+    expect(output).toContain("/thinking <");
+    expect(output).toContain("/keys");
+    expect(output).toContain("/help keys");
   });
 });

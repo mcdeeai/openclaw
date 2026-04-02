@@ -23,6 +23,21 @@ export type SlashCommandOptions = {
 
 const COMMAND_ALIASES: Record<string, string> = {
   elev: "elevated",
+  thinking: "think",
+  shortcuts: "keys",
+};
+
+type BuiltInSlashCommandDefinition = {
+  name: string;
+  description: string;
+  aliases?: string[];
+  getArgumentCompletions?: SlashCommand["getArgumentCompletions"];
+};
+
+export type SlashCommandReferenceEntry = {
+  invocation: string;
+  description: string;
+  canonicalName: string;
 };
 
 function createLevelCompletion(
@@ -58,7 +73,8 @@ export function getSlashCommands(options: SlashCommandOptions = {}): SlashComman
   const usageCompletions = createLevelCompletion(USAGE_FOOTER_LEVELS);
   const elevatedCompletions = createLevelCompletion(ELEVATED_LEVELS);
   const activationCompletions = createLevelCompletion(ACTIVATION_LEVELS);
-  const commands: SlashCommand[] = [
+  const commands: SlashCommand[] = [];
+  const builtInCommands: BuiltInSlashCommandDefinition[] = [
     { name: "help", description: "Show slash command help" },
     { name: "status", description: "Show gateway status summary" },
     { name: "agent", description: "Switch agent (or open picker)" },
@@ -73,6 +89,7 @@ export function getSlashCommands(options: SlashCommandOptions = {}): SlashComman
     {
       name: "think",
       description: "Set thinking level",
+      aliases: ["thinking"],
       getArgumentCompletions: (prefix) =>
         thinkLevels
           .filter((v) => v.startsWith(prefix.toLowerCase()))
@@ -101,11 +118,7 @@ export function getSlashCommands(options: SlashCommandOptions = {}): SlashComman
     {
       name: "elevated",
       description: "Set elevated on/off/ask/full",
-      getArgumentCompletions: elevatedCompletions,
-    },
-    {
-      name: "elev",
-      description: "Alias for /elevated",
+      aliases: ["elev"],
       getArgumentCompletions: elevatedCompletions,
     },
     {
@@ -115,12 +128,31 @@ export function getSlashCommands(options: SlashCommandOptions = {}): SlashComman
     },
     { name: "abort", description: "Abort active run" },
     { name: "jobs", description: "Show background activity summary" },
+    {
+      name: "keys",
+      description: "Show keyboard shortcuts and slash commands",
+      aliases: ["shortcuts"],
+    },
     { name: "new", description: "Reset the session" },
     { name: "reset", description: "Reset the session" },
     { name: "settings", description: "Open settings" },
-    { name: "exit", description: "Exit the TUI" },
-    { name: "quit", description: "Exit the TUI" },
+    { name: "exit", description: "Exit the TUI", aliases: ["quit"] },
   ];
+
+  for (const command of builtInCommands) {
+    commands.push({
+      name: command.name,
+      description: command.description,
+      getArgumentCompletions: command.getArgumentCompletions,
+    });
+    for (const alias of command.aliases ?? []) {
+      commands.push({
+        name: alias,
+        description: `Alias for /${command.name}`,
+        getArgumentCompletions: command.getArgumentCompletions,
+      });
+    }
+  }
 
   const seen = new Set(commands.map((command) => command.name));
   const gatewayCommands = options.cfg ? listChatCommandsForConfig(options.cfg) : listChatCommands();
@@ -139,6 +171,24 @@ export function getSlashCommands(options: SlashCommandOptions = {}): SlashComman
   return commands;
 }
 
+export function getSlashCommandReferenceEntries(
+  options: SlashCommandOptions = {},
+): SlashCommandReferenceEntry[] {
+  const entries: SlashCommandReferenceEntry[] = getSlashCommands(options).map((command) => ({
+    invocation: `/${command.name}`,
+    description: command.description ?? "",
+    canonicalName: parseCommand(`/${command.name}`).name || command.name,
+  }));
+
+  entries.push({
+    invocation: "/help keys",
+    description: "Open keyboard shortcuts and slash commands help",
+    canonicalName: "keys",
+  });
+
+  return entries;
+}
+
 export function helpText(options: SlashCommandOptions = {}): string {
   const thinkLevels = formatThinkingLevels(options.provider, options.model, "|");
   return [
@@ -150,6 +200,7 @@ export function helpText(options: SlashCommandOptions = {}): string {
     "/session <key> (or /sessions)",
     "/model <provider/model> (or /models)",
     `/think <${thinkLevels}>`,
+    `/thinking <${thinkLevels}>`,
     "/fast <status|on|off>",
     "/verbose <on|off>",
     "/reasoning <on|off>",
@@ -157,6 +208,9 @@ export function helpText(options: SlashCommandOptions = {}): string {
     "/elevated <on|off|ask|full>",
     "/elev <on|off|ask|full>",
     "/activation <mention|always>",
+    "/keys",
+    "/shortcuts",
+    "/help keys",
     "/new or /reset",
     "/abort",
     "/jobs",

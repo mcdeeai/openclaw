@@ -6,7 +6,10 @@ export function createEditorSubmitHandler(params: {
   handleCommand: (value: string) => Promise<void> | void;
   sendMessage: (value: string) => Promise<void> | void;
   handleBangLine: (value: string) => Promise<void> | void;
+  showFirstMessageHint?: () => void;
 }) {
+  let firstMessageHintShown = false;
+
   return (text: string) => {
     const raw = text;
     const value = raw.trim();
@@ -32,6 +35,11 @@ export function createEditorSubmitHandler(params: {
     if (value.startsWith("/")) {
       void params.handleCommand(value);
       return;
+    }
+
+    if (!firstMessageHintShown) {
+      firstMessageHintShown = true;
+      params.showFirstMessageHint?.();
     }
 
     void params.sendMessage(value);
