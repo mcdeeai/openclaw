@@ -209,8 +209,9 @@ describe("ChatLog", () => {
       const rendered = chatLog.render(120);
       expect(rendered.length).toBeGreaterThan(0);
       // Latest entries should survive; oldest should be pruned
-      expect(rendered.join("\n")).toContain("output-199");
+      expect(rendered.join("\n")).toContain("[done]");
       expect(rendered.join("\n")).not.toContain("output-0");
+      expect(rendered.join("\n")).not.toContain("output-199");
     });
 
     it("handles tool result updates after the tool component was pruned", () => {
@@ -244,7 +245,7 @@ describe("ChatLog", () => {
       expect(rendered.length).toBeGreaterThan(0);
     });
 
-    it("renders tool output with many lines (collapsed preview) without throwing", () => {
+    it("renders collapsed tools as one-line summaries by default", () => {
       const chatLog = new ChatLog(40);
       const manyLines = Array.from({ length: 500 }, (_, i) => `line ${i}`).join("\n");
       chatLog.startTool("big-tool", "bash", { cmd: "cat bigfile" });
@@ -252,13 +253,13 @@ describe("ChatLog", () => {
         content: [{ type: "text", text: manyLines }],
       });
 
-      // Default collapsed — should show preview only (PREVIEW_LINES=12)
       const rendered = chatLog.render(120);
       expect(rendered.length).toBeGreaterThan(0);
       const output = rendered.join("\n");
-      expect(output).toContain("line 0");
-      // Line 499 should be truncated in collapsed mode
+      expect(output).toContain("[done]");
+      expect(output).not.toContain("line 0");
       expect(output).not.toContain("line 499");
+      expect(output).not.toContain("cat bigfile");
     });
 
     it("renders expanded tool output with many lines without throwing", () => {
@@ -274,6 +275,72 @@ describe("ChatLog", () => {
       expect(rendered.length).toBeGreaterThan(0);
       const output = rendered.join("\n");
       expect(output).toContain("line 499");
+    });
+
+    it("toggles an individual tool without expanding its neighbors", () => {
+      const chatLog = new ChatLog(40);
+      chatLog.startTool("tool-1", "bash", { cmd: "echo first" });
+      chatLog.updateToolResult("tool-1", {
+        content: [{ type: "text", text: "first output" }],
+      });
+      chatLog.startTool("tool-2", "bash", { cmd: "echo second" });
+      chatLog.updateToolResult("tool-2", {
+        content: [{ type: "text", text: "second output" }],
+      });
+
+      chatLog.toggleTool("tool-1");
+
+      const output = chatLog.render(120).join("\n");
+      expect(output).toContain("first output");
+      expect(output).toContain("echo first");
+      expect(output).not.toContain("second output");
+      expect(output).not.toContain("echo second");
+    });
+
+    it("lets global expand and collapse override individual tool state", () => {
+      const chatLog = new ChatLog(40);
+      chatLog.startTool("tool-1", "bash", { cmd: "echo first" });
+      chatLog.updateToolResult("tool-1", {
+        content: [{ type: "text", text: "first output" }],
+      });
+      chatLog.startTool("tool-2", "bash", { cmd: "echo second" });
+      chatLog.updateToolResult("tool-2", {
+        content: [{ type: "text", text: "second output" }],
+      });
+
+      chatLog.toggleTool("tool-1");
+      expect(chatLog.render(120).join("\n")).toContain("first output");
+      expect(chatLog.render(120).join("\n")).not.toContain("second output");
+
+      chatLog.setToolsExpanded(true);
+      let output = chatLog.render(120).join("\n");
+      expect(output).toContain("first output");
+      expect(output).toContain("second output");
+
+      chatLog.setToolsExpanded(false);
+      output = chatLog.render(120).join("\n");
+      expect(output).not.toContain("first output");
+      expect(output).not.toContain("second output");
+      expect(output).toContain("[done]");
+    });
+
+    it("cycles tool selection and toggles the selected tool", () => {
+      const chatLog = new ChatLog(40);
+      chatLog.startTool("tool-1", "bash", { cmd: "echo first" });
+      chatLog.updateToolResult("tool-1", {
+        content: [{ type: "text", text: "first output" }],
+      });
+      chatLog.startTool("tool-2", "bash", { cmd: "echo second" });
+      chatLog.updateToolResult("tool-2", {
+        content: [{ type: "text", text: "second output" }],
+      });
+
+      chatLog.selectPreviousTool();
+      chatLog.toggleSelectedTool();
+
+      const output = chatLog.render(120).join("\n");
+      expect(output).toContain("first output");
+      expect(output).not.toContain("second output");
     });
 
     it("handles rapid streaming assistant updates without growing children", () => {

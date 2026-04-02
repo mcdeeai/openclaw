@@ -820,6 +820,16 @@ export async function runTui(opts: TuiOptions) {
   editor.onCtrlD = () => {
     requestExit();
   };
+  editor.onShiftTab = () => {
+    if (editor.getText().length > 0 || editor.isShowingAutocomplete()) {
+      return;
+    }
+    if (!chatLog.selectPreviousTool()) {
+      return;
+    }
+    setActivityStatus("selected previous tool");
+    tui.requestRender();
+  };
   editor.onCtrlO = () => {
     toolsExpanded = !toolsExpanded;
     chatLog.setToolsExpanded(toolsExpanded);
@@ -839,6 +849,33 @@ export async function runTui(opts: TuiOptions) {
     showThinking = !showThinking;
     void loadHistory();
   };
+
+  tui.addInputListener((data) => {
+    if (chatLog.hasVisibleBtw()) {
+      return undefined;
+    }
+    if (editor.getText().length > 0 || editor.isShowingAutocomplete()) {
+      return undefined;
+    }
+    if (matchesKey(data, Key.tab)) {
+      if (!chatLog.selectNextTool()) {
+        return undefined;
+      }
+      setActivityStatus("selected next tool");
+      tui.requestRender();
+      return { consume: true };
+    }
+    if (matchesKey(data, Key.enter)) {
+      const toggled = chatLog.toggleSelectedTool();
+      if (!toggled) {
+        return undefined;
+      }
+      setActivityStatus(toggled.expanded ? "tool expanded" : "tool collapsed");
+      tui.requestRender();
+      return { consume: true };
+    }
+    return undefined;
+  });
 
   tui.addInputListener((data) => {
     if (!chatLog.hasVisibleBtw()) {

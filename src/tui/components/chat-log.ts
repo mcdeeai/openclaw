@@ -9,9 +9,11 @@ import { UserMessageComponent } from "./user-message.js";
 export class ChatLog extends Container {
   private readonly maxComponents: number;
   private toolById = new Map<string, ToolExecutionComponent>();
+  private toolOrder: string[] = [];
   private streamingRuns = new Map<string, AssistantMessageComponent>();
   private btwMessage: BtwInlineMessage | null = null;
   private toolsExpanded = false;
+  private selectedToolId: string | null = null;
 
   private lastSystemText = "";
   private lastSystemTime = 0;
@@ -29,6 +31,10 @@ export class ChatLog extends Container {
     for (const [toolId, tool] of this.toolById.entries()) {
       if (tool === component) {
         this.toolById.delete(toolId);
+        this.toolOrder = this.toolOrder.filter((id) => id !== toolId);
+        if (this.selectedToolId === toolId) {
+          this.selectedToolId = null;
+        }
       }
     }
     for (const [runId, message] of this.streamingRuns.entries()) {
@@ -42,6 +48,7 @@ export class ChatLog extends Container {
     if (this.lastSystemNode === component) {
       this.lastSystemNode = null;
     }
+    this.syncSelectedTool();
   }
 
   private pruneOverflow() {
@@ -63,8 +70,10 @@ export class ChatLog extends Container {
   clearAll() {
     this.clear();
     this.toolById.clear();
+    this.toolOrder = [];
     this.streamingRuns.clear();
     this.btwMessage = null;
+    this.selectedToolId = null;
     this.lastSystemText = "";
     this.lastSystemTime = 0;
     this.lastSystemRepeatCount = 0;
@@ -192,7 +201,9 @@ export class ChatLog extends Container {
     const component = new ToolExecutionComponent(toolName, args);
     component.setExpanded(this.toolsExpanded);
     this.toolById.set(toolCallId, component);
+    this.toolOrder.push(toolCallId);
     this.append(component);
+    this.setSelectedTool(toolCallId);
     return component;
   }
 
@@ -227,5 +238,71 @@ export class ChatLog extends Container {
     for (const tool of this.toolById.values()) {
       tool.setExpanded(expanded);
     }
+  }
+
+  hasTools() {
+    return this.toolOrder.length > 0;
+  }
+
+  selectNextTool() {
+    return this.selectTool(1);
+  }
+
+  selectPreviousTool() {
+    return this.selectTool(-1);
+  }
+
+  toggleSelectedTool() {
+    const toolId = this.selectedToolId ?? this.toolOrder[this.toolOrder.length - 1];
+    if (!toolId) {
+      return null;
+    }
+    return this.toggleTool(toolId);
+  }
+
+  toggleTool(toolCallId: string) {
+    const tool = this.toolById.get(toolCallId);
+    if (!tool) {
+      return null;
+    }
+    const nextExpanded = !tool.isExpanded();
+    tool.setExpanded(nextExpanded);
+    this.setSelectedTool(toolCallId);
+    return { expanded: nextExpanded };
+  }
+
+  private selectTool(direction: 1 | -1) {
+    if (this.toolOrder.length === 0) {
+      return null;
+    }
+    const currentIndex = this.selectedToolId ? this.toolOrder.indexOf(this.selectedToolId) : -1;
+    const startIndex = currentIndex >= 0 ? currentIndex : this.toolOrder.length - 1;
+    const nextIndex = (startIndex + direction + this.toolOrder.length) % this.toolOrder.length;
+    const nextToolId = this.toolOrder[nextIndex];
+    if (!nextToolId) {
+      return null;
+    }
+    this.setSelectedTool(nextToolId);
+    return { toolCallId: nextToolId };
+  }
+
+  private setSelectedTool(toolCallId: string | null) {
+    if (this.selectedToolId === toolCallId) {
+      return;
+    }
+    const previous = this.selectedToolId ? this.toolById.get(this.selectedToolId) : null;
+    previous?.setSelected(false);
+    this.selectedToolId = toolCallId;
+    const next = toolCallId ? this.toolById.get(toolCallId) : null;
+    next?.setSelected(true);
+  }
+
+  private syncSelectedTool() {
+    if (this.selectedToolId && this.toolById.has(this.selectedToolId)) {
+      this.setSelectedTool(this.selectedToolId);
+      return;
+    }
+    const fallbackToolId = this.toolOrder[this.toolOrder.length - 1] ?? null;
+    this.setSelectedTool(fallbackToolId);
   }
 }

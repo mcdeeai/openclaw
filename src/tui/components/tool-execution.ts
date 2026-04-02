@@ -16,8 +16,6 @@ type ToolResult = {
   details?: Record<string, unknown>;
 };
 
-const PREVIEW_LINES = 12;
-
 function formatArgs(toolName: string, args: unknown): string {
   const display = resolveToolDisplay({ name: toolName, args });
   const detail = formatToolDetail(display);
@@ -61,6 +59,7 @@ export class ToolExecutionComponent extends Container {
   private args: unknown;
   private result?: ToolResult;
   private expanded = false;
+  private selected = false;
   private isError = false;
   private isPartial = true;
 
@@ -92,6 +91,15 @@ export class ToolExecutionComponent extends Container {
     this.refresh();
   }
 
+  isExpanded() {
+    return this.expanded;
+  }
+
+  setSelected(selected: boolean) {
+    this.selected = selected;
+    this.refresh();
+  }
+
   setResult(result: ToolResult | undefined, opts?: { isError?: boolean }) {
     this.result = result;
     this.isPartial = false;
@@ -103,6 +111,13 @@ export class ToolExecutionComponent extends Container {
     this.result = result;
     this.isPartial = true;
     this.refresh();
+  }
+
+  private getStatusLabel() {
+    if (this.isPartial) {
+      return "running";
+    }
+    return this.isError ? "failed" : "done";
   }
 
   private refresh() {
@@ -117,21 +132,28 @@ export class ToolExecutionComponent extends Container {
       name: this.toolName,
       args: this.args,
     });
-    const title = `${display.emoji} ${display.label}${this.isPartial ? " (running)" : ""}`;
+    const selectionPrefix = this.selected ? `${theme.accent(">")} ` : "  ";
+    const title = `${selectionPrefix}${display.emoji} ${display.label}${this.isPartial ? " (running)" : ""}`;
     this.header.setText(theme.toolTitle(theme.bold(title)));
+
+    if (!this.expanded) {
+      this.header.setText(
+        theme.toolTitle(
+          theme.bold(
+            `${selectionPrefix}${display.emoji} ${display.label} [${this.getStatusLabel()}]`,
+          ),
+        ),
+      );
+      this.argsLine.setText("");
+      this.output.setText("");
+      return;
+    }
 
     const argLine = formatArgs(this.toolName, this.args);
     this.argsLine.setText(argLine ? theme.dim(argLine) : theme.dim(" "));
 
     const raw = extractText(this.result);
     const text = raw || (this.isPartial ? "…" : "");
-    if (!this.expanded && text) {
-      const lines = text.split("\n");
-      const preview =
-        lines.length > PREVIEW_LINES ? `${lines.slice(0, PREVIEW_LINES).join("\n")}\n…` : text;
-      this.output.setText(preview);
-    } else {
-      this.output.setText(text);
-    }
+    this.output.setText(text);
   }
 }
