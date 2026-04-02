@@ -101,6 +101,41 @@ export function shouldEnablePasteBurstCoalescing(params?: {
   return false;
 }
 
+/**
+ * Create a handler for gateway event-sequence gaps.
+ *
+ * When the gateway detects a gap in the SSE sequence numbers it means
+ * one or more events were lost (e.g. brief network hiccup, server
+ * restart). The only safe recovery is to reload history so the TUI
+ * state re-syncs with the server's ground truth.
+ *
+ * To avoid hammering the gateway during flaky connections, reloads are
+ * throttled: at most one reload per {@link cooldownMs} (default 2 s).
+ */
+export function createGapRecoveryHandler(params: {
+  loadHistory: () => Promise<void> | void;
+  setConnectionStatus: (text: string, ttlMs?: number) => void;
+  cooldownMs?: number;
+  now?: () => number;
+}) {
+  const cooldownMs = Math.max(0, params.cooldownMs ?? 2000);
+  const now = params.now ?? (() => Date.now());
+  let lastRecoveryAt = 0;
+
+  return (info: { expected: number; received: number }) => {
+    const gapSize = info.received - info.expected;
+    const label = `event gap: missed ${gapSize} event${gapSize !== 1 ? "s" : ""} (seq ${info.expected}–${info.received - 1})`;
+    params.setConnectionStatus(label, 5000);
+
+    const ts = now();
+    if (ts - lastRecoveryAt < cooldownMs) {
+      return;
+    }
+    lastRecoveryAt = ts;
+    void params.loadHistory();
+  };
+}
+
 export function createSubmitBurstCoalescer(params: {
   submit: (value: string) => void;
   enabled: boolean;

@@ -29,6 +29,7 @@ import { createOverlayHandlers } from "./tui-overlays.js";
 import { createSessionActions } from "./tui-session-actions.js";
 import {
   createEditorSubmitHandler,
+  createGapRecoveryHandler,
   createSubmitBurstCoalescer,
   shouldEnablePasteBurstCoalescing,
   shouldEnableWindowsGitBashPasteFallback,
@@ -46,6 +47,7 @@ export { resolveFinalAssistantText } from "./tui-formatters.js";
 export type { TuiOptions } from "./tui-types.js";
 export {
   createEditorSubmitHandler,
+  createGapRecoveryHandler,
   createSubmitBurstCoalescer,
   shouldEnablePasteBurstCoalescing,
   shouldEnableWindowsGitBashPasteFallback,
@@ -901,8 +903,12 @@ export async function runTui(opts: TuiOptions) {
     tui.requestRender();
   };
 
+  const handleGap = createGapRecoveryHandler({
+    loadHistory,
+    setConnectionStatus,
+  });
   client.onGap = (info) => {
-    setConnectionStatus(`event gap: expected ${info.expected}, got ${info.received}`, 5000);
+    handleGap(info);
     tui.requestRender();
   };
 

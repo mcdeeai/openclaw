@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createSubmitHarness } from "./tui-submit-test-helpers.js";
 import {
+  createGapRecoveryHandler,
   createSubmitBurstCoalescer,
   shouldEnablePasteBurstCoalescing,
   shouldEnableWindowsGitBashPasteFallback,
@@ -307,5 +308,78 @@ describe("shouldEnableWindowsGitBashPasteFallback (deprecated)", () => {
         env: {} as NodeJS.ProcessEnv,
       }),
     ).toBe(false);
+  });
+});
+
+describe("createGapRecoveryHandler", () => {
+  it("reloads history on first gap", () => {
+    const loadHistory = vi.fn();
+    const setConnectionStatus = vi.fn();
+    const handler = createGapRecoveryHandler({
+      loadHistory,
+      setConnectionStatus,
+      now: () => 10_000,
+    });
+
+    handler({ expected: 5, received: 8 });
+
+    expect(loadHistory).toHaveBeenCalledTimes(1);
+    expect(setConnectionStatus).toHaveBeenCalledWith("event gap: missed 3 events (seq 5–7)", 5000);
+  });
+
+  it("throttles reloads within the cooldown window", () => {
+    const loadHistory = vi.fn();
+    const setConnectionStatus = vi.fn();
+    let now = 10_000;
+    const handler = createGapRecoveryHandler({
+      loadHistory,
+      setConnectionStatus,
+      cooldownMs: 2000,
+      now: () => now,
+    });
+
+    handler({ expected: 5, received: 8 });
+    expect(loadHistory).toHaveBeenCalledTimes(1);
+
+    // Second gap 500ms later — within cooldown, should NOT reload
+    now += 500;
+    handler({ expected: 10, received: 12 });
+    expect(loadHistory).toHaveBeenCalledTimes(1);
+    // But status message should still update
+    expect(setConnectionStatus).toHaveBeenCalledTimes(2);
+  });
+
+  it("allows reload after cooldown expires", () => {
+    const loadHistory = vi.fn();
+    const setConnectionStatus = vi.fn();
+    let now = 10_000;
+    const handler = createGapRecoveryHandler({
+      loadHistory,
+      setConnectionStatus,
+      cooldownMs: 2000,
+      now: () => now,
+    });
+
+    handler({ expected: 5, received: 8 });
+    expect(loadHistory).toHaveBeenCalledTimes(1);
+
+    // Third gap 2500ms later — past cooldown, should reload
+    now += 2500;
+    handler({ expected: 15, received: 17 });
+    expect(loadHistory).toHaveBeenCalledTimes(2);
+  });
+
+  it("formats single-event gap correctly", () => {
+    const loadHistory = vi.fn();
+    const setConnectionStatus = vi.fn();
+    const handler = createGapRecoveryHandler({
+      loadHistory,
+      setConnectionStatus,
+      now: () => 10_000,
+    });
+
+    handler({ expected: 5, received: 6 });
+
+    expect(setConnectionStatus).toHaveBeenCalledWith("event gap: missed 1 event (seq 5–5)", 5000);
   });
 });
