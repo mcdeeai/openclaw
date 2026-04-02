@@ -11,6 +11,7 @@ const ACTIVATION_LEVELS = ["mention", "always"];
 const USAGE_FOOTER_LEVELS = ["off", "tokens", "full"];
 const REBIND_ACTIONS = [
   "agentPicker",
+  "chatSearch",
   "helpOverlay",
   "inspectTool",
   "modelPicker",
@@ -39,6 +40,8 @@ export type SlashCommandOptions = {
 
 const COMMAND_ALIASES: Record<string, string> = {
   elev: "elevated",
+  find: "search",
+  grep: "search",
   proj: "project",
   thinking: "think",
   shortcuts: "keys",
@@ -94,6 +97,11 @@ export function getSlashCommands(options: SlashCommandOptions = {}): SlashComman
   const builtInCommands: BuiltInSlashCommandDefinition[] = [
     { name: "help", description: "Show slash command help" },
     { name: "status", description: "Show gateway status summary" },
+    {
+      name: "search",
+      description: "Search the current chat log",
+      aliases: ["find", "grep"],
+    },
     { name: "agent", description: "Switch agent (or open picker)" },
     { name: "agents", description: "Open agent picker" },
     { name: "session", description: "Switch session (or open picker)" },
@@ -232,6 +240,9 @@ export function helpText(options: SlashCommandOptions = {}): string {
     "/help",
     "/commands",
     "/status",
+    "/search <query>",
+    "/find <query>",
+    "/grep <query>",
     "/agent <id> (or /agents)",
     "/session <key> (or /sessions)",
     "/project (or /proj)",

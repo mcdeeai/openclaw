@@ -10,6 +10,7 @@ export class CustomEditor extends Editor {
   onCtrlG?: () => void;
   onCtrlL?: () => void;
   onCtrlO?: () => void;
+  onChatSearch?: () => void;
   onProjectSwitcher?: () => void;
   onSessionSwitcherLegacy?: () => void;
   onSessionSwitcher?: () => void;
@@ -44,6 +45,10 @@ export class CustomEditor extends Editor {
     }
     if (this.keybindings.matches("toggleAllTools", data) && this.onCtrlO) {
       this.onCtrlO();
+      return;
+    }
+    if (this.keybindings.matches("chatSearch", data) && this.onChatSearch) {
+      this.onChatSearch();
       return;
     }
     if (this.keybindings.matches("projectSwitcher", data) && this.onProjectSwitcher) {

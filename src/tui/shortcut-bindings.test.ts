@@ -43,6 +43,7 @@ describe("tui keybindings", () => {
   it("updates help content when bindings are remapped", () => {
     const resolver = createTuiKeybindingResolver();
 
+    resolver.rebind("chatSearch", "ctrl+k");
     resolver.rebind("helpOverlay", "ctrl+h");
     resolver.rebind("inspectTool", "space");
     resolver.rebind("toggleAllTools", "ctrl+e");
@@ -51,6 +52,7 @@ describe("tui keybindings", () => {
 
     const content = buildShortcutHelpContent();
 
+    expect(content).toContain("Ctrl+K");
     expect(content).toContain("Ctrl+H");
     expect(content).toContain("Space");
     expect(content).toContain("Ctrl+E");
@@ -80,5 +82,12 @@ describe("tui keybindings", () => {
     expect(resolver.getBindings().projectSwitcher).toBe("ctrl+p");
     expect(resolver.getBinding("projectSwitcher").display).toBe("Ctrl+P");
     expect(resolver.getBindings().sessionSwitcherLegacy).toBe("");
+  });
+
+  it("binds chat search to ctrl+f by default", () => {
+    const resolver = createTuiKeybindingResolver();
+
+    expect(resolver.getBindings().chatSearch).toBe("ctrl+f");
+    expect(resolver.getBinding("chatSearch").display).toBe("Ctrl+F");
   });
 });

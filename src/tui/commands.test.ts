@@ -9,6 +9,8 @@ import {
 describe("parseCommand", () => {
   it("normalizes aliases and keeps command args", () => {
     expect(parseCommand("/elev full")).toEqual({ name: "elevated", args: "full" });
+    expect(parseCommand("/find log")).toEqual({ name: "search", args: "log" });
+    expect(parseCommand("/grep error")).toEqual({ name: "search", args: "error" });
     expect(parseCommand("/proj")).toEqual({ name: "project", args: "" });
     expect(parseCommand("/thinking high")).toEqual({ name: "think", args: "high" });
     expect(parseCommand("/shortcuts")).toEqual({ name: "keys", args: "" });
@@ -38,6 +40,9 @@ describe("getSlashCommands", () => {
 
     expect(commands.some((command) => command.name === "view")).toBe(true);
     expect(commands.some((command) => command.name === "diff")).toBe(true);
+    expect(commands.some((command) => command.name === "search")).toBe(true);
+    expect(commands.some((command) => command.name === "find")).toBe(true);
+    expect(commands.some((command) => command.name === "grep")).toBe(true);
     expect(commands.some((command) => command.name === "project")).toBe(true);
     expect(commands.some((command) => command.name === "proj")).toBe(true);
     expect(commands.some((command) => command.name === "keys")).toBe(true);
@@ -69,6 +74,9 @@ describe("helpText", () => {
     expect(output).toContain("/keys");
     expect(output).toContain("/help keys");
     expect(output).toContain("/rebind <action> <key>");
+    expect(output).toContain("/search <query>");
+    expect(output).toContain("/find <query>");
+    expect(output).toContain("/grep <query>");
     expect(output).toContain("/view <path>");
     expect(output).toContain("/diff [path]");
     expect(output).toContain("/project (or /proj)");

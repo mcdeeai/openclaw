@@ -20,6 +20,7 @@ import { getSlashCommands } from "./commands.js";
 import { ArtifactViewerOverlay } from "./components/artifact-viewer-overlay.js";
 import { BackgroundStatusOverlay } from "./components/background-status-overlay.js";
 import { ChatLog } from "./components/chat-log.js";
+import { ChatSearchOverlay } from "./components/chat-search-overlay.js";
 import { CustomEditor } from "./components/custom-editor.js";
 import { ShortcutHelpOverlay } from "./components/shortcut-help-overlay.js";
 import { ToolInspectorOverlay } from "./components/tool-inspector-overlay.js";
@@ -34,6 +35,11 @@ import {
   summarizeBackgroundStatus,
   type BackgroundStatusSnapshot,
 } from "./tui-background-status.js";
+import {
+  cycleChatSearchIndex,
+  formatChatSearchTimestamp,
+  type ChatSearchMatch,
+} from "./tui-chat-search.js";
 import { createCommandHandlers } from "./tui-command-handlers.js";
 import { createEventHandlers } from "./tui-event-handlers.js";
 import { formatTokens } from "./tui-formatters.js";
@@ -235,6 +241,9 @@ export async function runTui(opts: TuiOptions) {
   let sessionCount: number | null = null;
   let backgroundPollTimer: NodeJS.Timeout | null = null;
   let lastViewedFilePath: string | null = null;
+  let lastChatSearchQuery = "";
+  let chatSearchMatches: ChatSearchMatch[] = [];
+  let chatSearchIndex = -1;
   let currentWorkingDirectory = process.cwd();
   let currentProjectName = findActiveProjectName({
     projects: config.tui?.projects,
@@ -877,6 +886,7 @@ export async function runTui(opts: TuiOptions) {
     abortActive,
     projects: config.tui?.projects,
     openBackgroundStatusOverlay,
+    openChatSearchOverlay,
     openShortcutHelpOverlay,
     openFileViewerOverlay,
     openDiffViewerOverlay,
@@ -974,6 +984,15 @@ export async function runTui(opts: TuiOptions) {
     toolsExpanded = !toolsExpanded;
     chatLog.setToolsExpanded(toolsExpanded);
     setActivityStatus(toolsExpanded ? "tools expanded" : "tools collapsed");
+    tui.requestRender();
+  };
+  editor.onChatSearch = () => {
+    const currentText = editor.getText().trim();
+    if (currentText) {
+      openChatSearchOverlay(currentText);
+      return;
+    }
+    editor.setText(lastChatSearchQuery ? `/search ${lastChatSearchQuery}` : "/search ");
     tui.requestRender();
   };
   editor.onCtrlL = () => {
@@ -1142,6 +1161,91 @@ export async function runTui(opts: TuiOptions) {
     setActivityStatus("inspecting tool");
     tui.requestRender();
   }
+
+  const setSearchActivityStatus = () => {
+    const match = chatSearchMatches[chatSearchIndex];
+    if (!match) {
+      return;
+    }
+    setActivityStatus(
+      `search ${chatSearchIndex + 1}/${chatSearchMatches.length} · ${match.entryType} · ${formatChatSearchTimestamp(match.timestamp)}`,
+    );
+  };
+
+  function jumpToChatSearchMatch(direction: 1 | -1) {
+    if (chatSearchMatches.length === 0) {
+      chatLog.addSystem(
+        lastChatSearchQuery ? `No matches for: ${lastChatSearchQuery}` : "usage: /search <query>",
+      );
+      tui.requestRender();
+      return;
+    }
+    chatSearchIndex = cycleChatSearchIndex(chatSearchIndex, chatSearchMatches.length, direction);
+    setSearchActivityStatus();
+    tui.requestRender();
+  }
+
+  function openChatSearchOverlay(query: string) {
+    const trimmedQuery = query.trim();
+    if (!trimmedQuery) {
+      chatLog.addSystem("usage: /search <query>");
+      tui.requestRender();
+      return;
+    }
+    const matches = chatLog.search(trimmedQuery);
+    lastChatSearchQuery = trimmedQuery;
+    chatSearchMatches = matches;
+    chatSearchIndex = matches.length > 0 ? 0 : -1;
+    if (matches.length === 0) {
+      chatLog.addSystem(`No matches for: ${trimmedQuery}`);
+      tui.requestRender();
+      return;
+    }
+    openOverlay(
+      new ChatSearchOverlay({
+        query: trimmedQuery,
+        matches,
+        selectedIndex: chatSearchIndex,
+        onClose: () => {
+          closeOverlay();
+          tui.requestRender();
+        },
+        onHighlight: (index) => {
+          chatSearchIndex = index;
+        },
+        onSelect: (index) => {
+          chatSearchIndex = index;
+          closeOverlay();
+          setSearchActivityStatus();
+          tui.requestRender();
+        },
+      }),
+      {
+        width: "80%",
+        maxHeight: "70%",
+      },
+    );
+    setSearchActivityStatus();
+    tui.requestRender();
+  }
+
+  tui.addInputListener((data) => {
+    if (tui.hasOverlay()) {
+      return undefined;
+    }
+    if (editor.getText().length > 0 || editor.isShowingAutocomplete()) {
+      return undefined;
+    }
+    if (matchesKey(data, "n")) {
+      jumpToChatSearchMatch(1);
+      return { consume: true };
+    }
+    if (matchesKey(data, "shift+n")) {
+      jumpToChatSearchMatch(-1);
+      return { consume: true };
+    }
+    return undefined;
+  });
 
   tui.addInputListener((data) => {
     if (chatLog.hasVisibleBtw()) {

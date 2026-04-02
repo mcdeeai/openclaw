@@ -47,6 +47,7 @@ type CommandHandlerContext = {
   openFileViewerOverlay?: (path: string) => Promise<void>;
   openDiffViewerOverlay?: (path?: string) => Promise<void>;
   openToolInspectorOverlay?: () => void;
+  openChatSearchOverlay?: (query: string) => void;
   setWorkingDirectory: (path: string) => void;
   setActivityStatus: (text: string) => void;
   formatSessionKey: (key: string) => string;
@@ -85,6 +86,7 @@ export function createCommandHandlers(context: CommandHandlerContext) {
     openFileViewerOverlay,
     openDiffViewerOverlay,
     openToolInspectorOverlay,
+    openChatSearchOverlay,
     setWorkingDirectory,
     setActivityStatus,
     formatSessionKey,
@@ -305,6 +307,13 @@ export function createCommandHandlers(context: CommandHandlerContext) {
         } catch (err) {
           chatLog.addSystem(`status failed: ${String(err)}`);
         }
+        break;
+      case "search":
+        if (!args) {
+          chatLog.addSystem("usage: /search <query>");
+          break;
+        }
+        openChatSearchOverlay?.(args);
         break;
       case "agent":
         if (!args) {

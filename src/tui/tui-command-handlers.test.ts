@@ -28,6 +28,7 @@ function createHarness(params?: {
   const addSystem = vi.fn();
   const requestRender = vi.fn();
   const openBackgroundStatusOverlay = vi.fn();
+  const openChatSearchOverlay = vi.fn();
   const openShortcutHelpOverlay = vi.fn();
   const openFileViewerOverlay = vi.fn().mockResolvedValue(undefined);
   const openDiffViewerOverlay = vi.fn().mockResolvedValue(undefined);
@@ -78,6 +79,7 @@ function createHarness(params?: {
     abortActive: vi.fn(),
     projects: params?.projects,
     openBackgroundStatusOverlay,
+    openChatSearchOverlay,
     openShortcutHelpOverlay,
     openFileViewerOverlay,
     openDiffViewerOverlay,
@@ -104,6 +106,7 @@ function createHarness(params?: {
     addSystem,
     requestRender,
     openBackgroundStatusOverlay,
+    openChatSearchOverlay,
     openShortcutHelpOverlay,
     openFileViewerOverlay,
     openDiffViewerOverlay,
@@ -166,6 +169,18 @@ describe("tui command handlers", () => {
       }),
     );
     expect(requestRender).toHaveBeenCalled();
+  });
+
+  it("opens chat search for /search and aliases, and shows usage for empty queries", async () => {
+    const { handleCommand, openChatSearchOverlay, addSystem } = createHarness();
+
+    await handleCommand("/search");
+    await handleCommand("/find hello");
+    await handleCommand("/grep world");
+
+    expect(addSystem).toHaveBeenCalledWith("usage: /search <query>");
+    expect(openChatSearchOverlay).toHaveBeenNthCalledWith(1, "hello");
+    expect(openChatSearchOverlay).toHaveBeenNthCalledWith(2, "world");
   });
 
   it("defers local run binding until gateway events provide a real run id", async () => {

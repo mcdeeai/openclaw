@@ -1,6 +1,13 @@
 import type { Component } from "@mariozechner/pi-tui";
 import { Container, Spacer, Text } from "@mariozechner/pi-tui";
 import { theme } from "../theme/theme.js";
+import {
+  buildToolSearchText,
+  searchChatEntries,
+  type ChatSearchEntry,
+  type ChatSearchMatch,
+  type ChatSearchEntryType,
+} from "../tui-chat-search.js";
 import type { ToolExecutionSnapshot, ToolExecutionStatus } from "../tui-tool-inspector.js";
 import { AssistantMessageComponent } from "./assistant-message.js";
 import { BtwInlineMessage } from "./btw-inline-message.js";
@@ -11,6 +18,7 @@ type ToolExecutionMeta = {
   startedAt?: number;
   endedAt?: number;
   durationMs?: number;
+  timestamp?: number;
 };
 
 export class ChatLog extends Container {
@@ -28,11 +36,76 @@ export class ChatLog extends Container {
   private lastSystemRepeatCount = 0;
   private lastSystemNode: Container | null = null;
   private readonly systemDedupeWindowMs: number;
+  private nextSearchEntryId = 0;
+  private searchEntries: ChatSearchEntry[] = [];
+  private searchEntryByComponent = new Map<Component, ChatSearchEntry>();
+  private assistantSearchEntryByRunId = new Map<string, ChatSearchEntry>();
+  private toolSearchEntryById = new Map<string, ChatSearchEntry>();
+  private btwSearchEntry: ChatSearchEntry | null = null;
 
   constructor(maxComponents = 180, systemDedupeWindowMs = 3000) {
     super();
     this.maxComponents = Math.max(20, Math.floor(maxComponents));
     this.systemDedupeWindowMs = systemDedupeWindowMs;
+  }
+
+  private createSearchEntry(
+    component: Component,
+    type: ChatSearchEntryType,
+    text: string,
+    timestamp?: number,
+  ): ChatSearchEntry {
+    const entry: ChatSearchEntry = {
+      id: `search-entry-${this.nextSearchEntryId++}`,
+      type,
+      text,
+      timestamp: typeof timestamp === "number" ? timestamp : Date.now(),
+    };
+    this.searchEntries.push(entry);
+    this.searchEntryByComponent.set(component, entry);
+    return entry;
+  }
+
+  private updateSearchEntry(
+    component: Component,
+    params: {
+      type: ChatSearchEntryType;
+      text: string;
+      timestamp?: number;
+    },
+  ): ChatSearchEntry {
+    const existing = this.searchEntryByComponent.get(component);
+    if (existing) {
+      existing.type = params.type;
+      existing.text = params.text;
+      if (typeof params.timestamp === "number") {
+        existing.timestamp = params.timestamp;
+      }
+      return existing;
+    }
+    return this.createSearchEntry(component, params.type, params.text, params.timestamp);
+  }
+
+  private removeSearchEntry(component: Component) {
+    const entry = this.searchEntryByComponent.get(component);
+    if (!entry) {
+      return;
+    }
+    this.searchEntryByComponent.delete(component);
+    this.searchEntries = this.searchEntries.filter((candidate) => candidate !== entry);
+    for (const [runId, candidate] of this.assistantSearchEntryByRunId.entries()) {
+      if (candidate === entry) {
+        this.assistantSearchEntryByRunId.delete(runId);
+      }
+    }
+    for (const [toolId, candidate] of this.toolSearchEntryById.entries()) {
+      if (candidate === entry) {
+        this.toolSearchEntryById.delete(toolId);
+      }
+    }
+    if (this.btwSearchEntry === entry) {
+      this.btwSearchEntry = null;
+    }
   }
 
   private dropComponentReferences(component: Component) {
@@ -57,6 +130,7 @@ export class ChatLog extends Container {
     if (this.lastSystemNode === component) {
       this.lastSystemNode = null;
     }
+    this.removeSearchEntry(component);
     this.syncSelectedTool();
   }
 
@@ -88,6 +162,12 @@ export class ChatLog extends Container {
     this.lastSystemTime = 0;
     this.lastSystemRepeatCount = 0;
     this.lastSystemNode = null;
+    this.nextSearchEntryId = 0;
+    this.searchEntries = [];
+    this.searchEntryByComponent.clear();
+    this.assistantSearchEntryByRunId.clear();
+    this.toolSearchEntryById.clear();
+    this.btwSearchEntry = null;
   }
 
   private createSystemMessage(text: string): Container {
@@ -97,7 +177,7 @@ export class ChatLog extends Container {
     return entry;
   }
 
-  addSystem(text: string) {
+  addSystem(text: string, timestamp?: number) {
     const now = Date.now();
     const isDuplicate =
       text === this.lastSystemText &&
@@ -112,6 +192,11 @@ export class ChatLog extends Container {
       node.clear();
       node.addChild(new Spacer(1));
       node.addChild(new Text(label, 1, 0));
+      this.updateSearchEntry(node, {
+        type: "system",
+        text,
+        timestamp,
+      });
       return;
     }
 
@@ -121,48 +206,90 @@ export class ChatLog extends Container {
     const node = this.createSystemMessage(text);
     this.lastSystemNode = node;
     this.append(node);
+    this.updateSearchEntry(node, {
+      type: "system",
+      text,
+      timestamp,
+    });
   }
 
-  addUser(text: string) {
-    this.append(new UserMessageComponent(text));
+  addUser(text: string, timestamp?: number) {
+    const component = new UserMessageComponent(text);
+    this.append(component);
+    this.updateSearchEntry(component, {
+      type: "user",
+      text,
+      timestamp,
+    });
   }
 
   private resolveRunId(runId?: string) {
     return runId ?? "default";
   }
 
-  startAssistant(text: string, runId?: string) {
+  startAssistant(text: string, runId?: string, timestamp?: number) {
     const effectiveRunId = this.resolveRunId(runId);
     const existing = this.streamingRuns.get(effectiveRunId);
     if (existing) {
       existing.setText(text);
+      const searchEntry = this.updateSearchEntry(existing, {
+        type: "assistant",
+        text,
+        timestamp,
+      });
+      this.assistantSearchEntryByRunId.set(effectiveRunId, searchEntry);
       return existing;
     }
     const component = new AssistantMessageComponent(text);
     this.streamingRuns.set(effectiveRunId, component);
     this.append(component);
+    const searchEntry = this.updateSearchEntry(component, {
+      type: "assistant",
+      text,
+      timestamp,
+    });
+    this.assistantSearchEntryByRunId.set(effectiveRunId, searchEntry);
     return component;
   }
 
-  updateAssistant(text: string, runId?: string) {
+  updateAssistant(text: string, runId?: string, timestamp?: number) {
     const effectiveRunId = this.resolveRunId(runId);
     const existing = this.streamingRuns.get(effectiveRunId);
     if (!existing) {
-      this.startAssistant(text, runId);
+      this.startAssistant(text, runId, timestamp);
       return;
     }
     existing.setText(text);
+    const searchEntry = this.updateSearchEntry(existing, {
+      type: "assistant",
+      text,
+      timestamp,
+    });
+    this.assistantSearchEntryByRunId.set(effectiveRunId, searchEntry);
   }
 
-  finalizeAssistant(text: string, runId?: string) {
+  finalizeAssistant(text: string, runId?: string, timestamp?: number) {
     const effectiveRunId = this.resolveRunId(runId);
     const existing = this.streamingRuns.get(effectiveRunId);
     if (existing) {
       existing.setText(text);
       this.streamingRuns.delete(effectiveRunId);
+      const searchEntry = this.updateSearchEntry(existing, {
+        type: "assistant",
+        text,
+        timestamp,
+      });
+      this.assistantSearchEntryByRunId.set(effectiveRunId, searchEntry);
+      this.assistantSearchEntryByRunId.delete(effectiveRunId);
       return;
     }
-    this.append(new AssistantMessageComponent(text));
+    const component = new AssistantMessageComponent(text);
+    this.append(component);
+    this.updateSearchEntry(component, {
+      type: "assistant",
+      text,
+      timestamp,
+    });
   }
 
   dropAssistant(runId?: string) {
@@ -173,20 +300,31 @@ export class ChatLog extends Container {
     }
     this.removeChild(existing);
     this.streamingRuns.delete(effectiveRunId);
+    this.removeSearchEntry(existing);
   }
 
-  showBtw(params: { question: string; text: string; isError?: boolean }) {
+  showBtw(params: { question: string; text: string; isError?: boolean; timestamp?: number }) {
     if (this.btwMessage) {
       this.btwMessage.setResult(params);
       if (this.children[this.children.length - 1] !== this.btwMessage) {
         this.removeChild(this.btwMessage);
         this.append(this.btwMessage);
       }
+      this.btwSearchEntry = this.updateSearchEntry(this.btwMessage, {
+        type: "btw",
+        text: `${params.question}\n${params.text}`,
+        timestamp: params.timestamp,
+      });
       return this.btwMessage;
     }
     const component = new BtwInlineMessage(params);
     this.btwMessage = component;
     this.append(component);
+    this.btwSearchEntry = this.updateSearchEntry(component, {
+      type: "btw",
+      text: `${params.question}\n${params.text}`,
+      timestamp: params.timestamp,
+    });
     return component;
   }
 
@@ -194,6 +332,7 @@ export class ChatLog extends Container {
     if (!this.btwMessage) {
       return;
     }
+    this.removeSearchEntry(this.btwMessage);
     this.removeChild(this.btwMessage);
     this.btwMessage = null;
   }
@@ -212,6 +351,12 @@ export class ChatLog extends Container {
         status: "running",
         ...meta,
       });
+      const searchEntry = this.updateSearchEntry(existing, {
+        type: "tool",
+        text: buildToolSearchText({ toolName, args }),
+        timestamp: meta?.timestamp,
+      });
+      this.toolSearchEntryById.set(toolCallId, searchEntry);
       return existing;
     }
     const component = new ToolExecutionComponent(toolName, args);
@@ -227,6 +372,12 @@ export class ChatLog extends Container {
     this.toolOrder.push(toolCallId);
     this.append(component);
     this.setSelectedTool(toolCallId);
+    const searchEntry = this.updateSearchEntry(component, {
+      type: "tool",
+      text: buildToolSearchText({ toolName, args }),
+      timestamp: meta?.timestamp,
+    });
+    this.toolSearchEntryById.set(toolCallId, searchEntry);
     return component;
   }
 
@@ -237,6 +388,18 @@ export class ChatLog extends Container {
     }
     existing.setArgs(args);
     this.updateToolSnapshot(toolCallId, { args });
+    const snapshot = this.toolSnapshots.get(toolCallId);
+    if (snapshot) {
+      const searchEntry = this.updateSearchEntry(existing, {
+        type: "tool",
+        text: buildToolSearchText({
+          toolName: snapshot.toolName,
+          args,
+          result: snapshot.result,
+        }),
+      });
+      this.toolSearchEntryById.set(toolCallId, searchEntry);
+    }
   }
 
   updateToolResult(
@@ -255,6 +418,19 @@ export class ChatLog extends Container {
         status: "running",
         ...opts,
       });
+      const snapshot = this.toolSnapshots.get(toolCallId);
+      if (snapshot) {
+        const searchEntry = this.updateSearchEntry(existing, {
+          type: "tool",
+          text: buildToolSearchText({
+            toolName: snapshot.toolName,
+            args: snapshot.args,
+            result,
+          }),
+          timestamp: opts?.timestamp,
+        });
+        this.toolSearchEntryById.set(toolCallId, searchEntry);
+      }
       return;
     }
     existing.setResult(result as Record<string, unknown>, {
@@ -265,6 +441,19 @@ export class ChatLog extends Container {
       status: opts?.isError ? "failed" : "done",
       ...opts,
     });
+    const snapshot = this.toolSnapshots.get(toolCallId);
+    if (snapshot) {
+      const searchEntry = this.updateSearchEntry(existing, {
+        type: "tool",
+        text: buildToolSearchText({
+          toolName: snapshot.toolName,
+          args: snapshot.args,
+          result,
+        }),
+        timestamp: opts?.timestamp,
+      });
+      this.toolSearchEntryById.set(toolCallId, searchEntry);
+    }
   }
 
   setToolsExpanded(expanded: boolean) {
@@ -373,5 +562,9 @@ export class ChatLog extends Container {
       endedAt: nextEndedAt,
       durationMs: nextDurationMs,
     });
+  }
+
+  search(query: string): ChatSearchMatch[] {
+    return searchChatEntries(this.searchEntries, query);
   }
 }

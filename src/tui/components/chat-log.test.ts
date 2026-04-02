@@ -450,4 +450,20 @@ describe("ChatLog", () => {
     expect(rendered).not.toContain("BTW: what is 17 * 19?");
     expect(chatLog.hasVisibleBtw()).toBe(false);
   });
+
+  it("searches across user, assistant, tool, and system entries", () => {
+    const chatLog = new ChatLog(40);
+
+    chatLog.addSystem("Gateway connected");
+    chatLog.addUser("Please find the flaky test");
+    chatLog.finalizeAssistant("I found a flaky TUI test", "run-1");
+    chatLog.startTool("tool-1", "read_file", { path: "src/tui/tui.test.ts" });
+    chatLog.updateToolResult("tool-1", {
+      content: [{ type: "text", text: "flaky test details" }],
+    });
+
+    const matches = chatLog.search("FLAKY");
+
+    expect(matches.map((match) => match.entryType)).toEqual(["user", "assistant", "tool"]);
+  });
 });
