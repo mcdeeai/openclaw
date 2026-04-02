@@ -44,6 +44,7 @@ type CommandHandlerContext = {
   projects?: TuiProjectConfig[];
   openBackgroundStatusOverlay?: () => void;
   openShortcutHelpOverlay?: () => void;
+  openCommandPalette?: () => void;
   openFileViewerOverlay?: (path: string) => Promise<void>;
   openDiffViewerOverlay?: (path?: string) => Promise<void>;
   openToolInspectorOverlay?: () => void;
@@ -83,6 +84,7 @@ export function createCommandHandlers(context: CommandHandlerContext) {
     projects,
     openBackgroundStatusOverlay,
     openShortcutHelpOverlay,
+    openCommandPalette,
     openFileViewerOverlay,
     openDiffViewerOverlay,
     openToolInspectorOverlay,
@@ -578,6 +580,9 @@ export function createCommandHandlers(context: CommandHandlerContext) {
       }
       case "keys":
         openShortcutHelp();
+        break;
+      case "palette":
+        openCommandPalette?.();
         break;
       case "settings":
         openSettings();

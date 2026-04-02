@@ -1007,6 +1007,7 @@ export const FIELD_HELP: Record<string, string> = {
   "tui.keybindings":
     "Optional TUI shortcut overrides. Map action names to simple key sequence strings such as ctrl+o, ctrl+s, tab, or shift+tab.",
   "tui.keybindings.agentPicker": "Shortcut for opening the agent picker.",
+  "tui.keybindings.commandPalette": "Shortcut for opening the command palette.",
   "tui.keybindings.helpOverlay": "Shortcut for opening the keyboard shortcut help overlay.",
   "tui.keybindings.inspectTool":
     "Shortcut for opening the selected tool inspector when the composer is empty.",

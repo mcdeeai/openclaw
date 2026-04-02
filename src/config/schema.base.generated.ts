@@ -9634,6 +9634,10 @@ export const GENERATED_BASE_CONFIG_SCHEMA = {
                 type: "string",
                 minLength: 1,
               },
+              commandPalette: {
+                type: "string",
+                minLength: 1,
+              },
               helpOverlay: {
                 type: "string",
                 minLength: 1,
@@ -14118,6 +14122,11 @@ export const GENERATED_BASE_CONFIG_SCHEMA = {
     "tui.keybindings.agentPicker": {
       label: "Agent Picker Shortcut",
       help: "Shortcut for opening the agent picker.",
+      tags: ["advanced"],
+    },
+    "tui.keybindings.commandPalette": {
+      label: "Command Palette Shortcut",
+      help: "Shortcut for opening the command palette.",
       tags: ["advanced"],
     },
     "tui.keybindings.helpOverlay": {

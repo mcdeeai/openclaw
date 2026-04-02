@@ -8,6 +8,7 @@ export class CustomEditor extends Editor {
   onCtrlC?: () => void;
   onCtrlD?: () => void;
   onCtrlG?: () => void;
+  onCommandPalette?: () => void;
   onCtrlL?: () => void;
   onCtrlO?: () => void;
   onChatSearch?: () => void;
@@ -49,6 +50,10 @@ export class CustomEditor extends Editor {
     }
     if (this.keybindings.matches("chatSearch", data) && this.onChatSearch) {
       this.onChatSearch();
+      return;
+    }
+    if (this.keybindings.matches("commandPalette", data) && this.onCommandPalette) {
+      this.onCommandPalette();
       return;
     }
     if (this.keybindings.matches("projectSwitcher", data) && this.onProjectSwitcher) {

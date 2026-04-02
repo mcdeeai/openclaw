@@ -30,6 +30,7 @@ function createHarness(params?: {
   const openBackgroundStatusOverlay = vi.fn();
   const openChatSearchOverlay = vi.fn();
   const openShortcutHelpOverlay = vi.fn();
+  const openCommandPalette = vi.fn();
   const openFileViewerOverlay = vi.fn().mockResolvedValue(undefined);
   const openDiffViewerOverlay = vi.fn().mockResolvedValue(undefined);
   const openToolInspectorOverlay = vi.fn();
@@ -81,6 +82,7 @@ function createHarness(params?: {
     openBackgroundStatusOverlay,
     openChatSearchOverlay,
     openShortcutHelpOverlay,
+    openCommandPalette,
     openFileViewerOverlay,
     openDiffViewerOverlay,
     openToolInspectorOverlay,
@@ -108,6 +110,7 @@ function createHarness(params?: {
     openBackgroundStatusOverlay,
     openChatSearchOverlay,
     openShortcutHelpOverlay,
+    openCommandPalette,
     openFileViewerOverlay,
     openDiffViewerOverlay,
     openToolInspectorOverlay,
@@ -297,6 +300,16 @@ describe("tui command handlers", () => {
     await handleCommand("/help keys");
 
     expect(openShortcutHelpOverlay).toHaveBeenCalledTimes(3);
+    expect(requestRender).toHaveBeenCalled();
+  });
+
+  it("opens the command palette for /palette aliases", async () => {
+    const { handleCommand, openCommandPalette, requestRender } = createHarness();
+
+    await handleCommand("/palette");
+    await handleCommand("/command");
+
+    expect(openCommandPalette).toHaveBeenCalledTimes(2);
     expect(requestRender).toHaveBeenCalled();
   });
 

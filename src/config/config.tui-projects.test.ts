@@ -10,6 +10,7 @@ describe("OpenClawSchema tui projects", () => {
           { name: "Workspace", path: "/Users/mcdee/.openclaw/workspace" },
         ],
         keybindings: {
+          commandPalette: "ctrl+k",
           projectSwitcher: "ctrl+p",
           sessionSwitcher: "ctrl+s",
         },
@@ -20,6 +21,7 @@ describe("OpenClawSchema tui projects", () => {
       { name: "ClawRank", path: "/Users/mcdee/Projects/clawrank-v2" },
       { name: "Workspace", path: "/Users/mcdee/.openclaw/workspace" },
     ]);
+    expect(parsed.tui?.keybindings?.commandPalette).toBe("ctrl+k");
     expect(parsed.tui?.keybindings?.projectSwitcher).toBe("ctrl+p");
   });
 });

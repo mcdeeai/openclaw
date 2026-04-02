@@ -250,6 +250,7 @@ const TuiSchema = z
     keybindings: z
       .object({
         agentPicker: z.string().min(1).optional(),
+        commandPalette: z.string().min(1).optional(),
         helpOverlay: z.string().min(1).optional(),
         inspectTool: z.string().min(1).optional(),
         modelPicker: z.string().min(1).optional(),

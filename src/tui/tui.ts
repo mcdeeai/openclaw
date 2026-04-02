@@ -41,6 +41,7 @@ import {
   type ChatSearchMatch,
 } from "./tui-chat-search.js";
 import { createCommandHandlers } from "./tui-command-handlers.js";
+import { createCommandPaletteOverlay, executeCommandPaletteItem } from "./tui-command-palette.js";
 import { createEventHandlers } from "./tui-event-handlers.js";
 import { formatTokens } from "./tui-formatters.js";
 import { formatTuiHeader, formatTuiSessionKeyLabel } from "./tui-header.js";
@@ -862,6 +863,37 @@ export async function runTui(opts: TuiOptions) {
     process.exit(0);
   };
 
+  let openCommandPalette = () => {
+    const overlay = createCommandPaletteOverlay({
+      keybindings,
+      slashCommandOptions: {
+        cfg: config,
+        provider: sessionInfo.modelProvider,
+        model: sessionInfo.model,
+      },
+    });
+    overlay.onSelect = (selected) => {
+      closeOverlay();
+      void executeCommandPaletteItem(selected as Parameters<typeof executeCommandPaletteItem>[0], {
+        runCommand: handleCommand,
+        prefillCommand: (command) => {
+          editor.setText(command);
+          tui.requestRender();
+        },
+      });
+      tui.requestRender();
+    };
+    overlay.onCancel = () => {
+      closeOverlay();
+      tui.requestRender();
+    };
+    openOverlay(overlay, {
+      width: "80%",
+      maxHeight: "70%",
+    });
+    tui.requestRender();
+  };
+
   const {
     handleCommand,
     sendMessage,
@@ -888,6 +920,7 @@ export async function runTui(opts: TuiOptions) {
     openBackgroundStatusOverlay,
     openChatSearchOverlay,
     openShortcutHelpOverlay,
+    openCommandPalette: () => openCommandPalette(),
     openFileViewerOverlay,
     openDiffViewerOverlay,
     openToolInspectorOverlay,
@@ -994,6 +1027,9 @@ export async function runTui(opts: TuiOptions) {
     }
     editor.setText(lastChatSearchQuery ? `/search ${lastChatSearchQuery}` : "/search ");
     tui.requestRender();
+  };
+  editor.onCommandPalette = () => {
+    openCommandPalette();
   };
   editor.onCtrlL = () => {
     void openModelSelector();

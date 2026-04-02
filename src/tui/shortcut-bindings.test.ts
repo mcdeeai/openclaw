@@ -90,4 +90,11 @@ describe("tui keybindings", () => {
     expect(resolver.getBindings().chatSearch).toBe("ctrl+f");
     expect(resolver.getBinding("chatSearch").display).toBe("Ctrl+F");
   });
+
+  it("binds the command palette to ctrl+k by default", () => {
+    const resolver = createTuiKeybindingResolver();
+
+    expect(resolver.getBindings().commandPalette).toBe("ctrl+k");
+    expect(resolver.getBinding("commandPalette").display).toBe("Ctrl+K");
+  });
 });

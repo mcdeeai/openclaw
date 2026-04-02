@@ -75,6 +75,7 @@ export function buildShortcutHelpSections(
 
   const navigationEntries = [
     `${getShortcutBinding(CUSTOM_EDITOR_SHORTCUTS, "chatSearch")?.display ?? "Ctrl+F"} — Start chat search or reopen the last search`,
+    `${getShortcutBinding(CUSTOM_EDITOR_SHORTCUTS, "commandPalette")?.display ?? "Ctrl+K"} — Open the command palette`,
     `${getShortcutBinding(CUSTOM_EDITOR_SHORTCUTS, "projectSwitcher")?.display ?? "Ctrl+P"} — Open project switcher`,
     `${getShortcutBinding(CUSTOM_EDITOR_SHORTCUTS, "sessionSwitcher")?.display ?? "Ctrl+S"} — Open session switcher`,
     `${getShortcutBinding(GLOBAL_TUI_SHORTCUTS, "nextTool")?.display ?? "Tab"} / ${getShortcutBinding(CUSTOM_EDITOR_SHORTCUTS, "prevTool")?.display ?? "Shift+Tab"} — Select next/previous tool when the composer is empty`,

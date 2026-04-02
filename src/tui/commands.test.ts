@@ -14,6 +14,7 @@ describe("parseCommand", () => {
     expect(parseCommand("/proj")).toEqual({ name: "project", args: "" });
     expect(parseCommand("/thinking high")).toEqual({ name: "think", args: "high" });
     expect(parseCommand("/shortcuts")).toEqual({ name: "keys", args: "" });
+    expect(parseCommand("/command")).toEqual({ name: "palette", args: "" });
   });
 
   it("returns empty name for empty input", () => {
@@ -49,6 +50,8 @@ describe("getSlashCommands", () => {
     expect(commands.some((command) => command.name === "rebind")).toBe(true);
     expect(commands.some((command) => command.name === "shortcuts")).toBe(true);
     expect(commands.some((command) => command.name === "thinking")).toBe(true);
+    expect(commands.some((command) => command.name === "palette")).toBe(true);
+    expect(commands.some((command) => command.name === "command")).toBe(true);
   });
 });
 
@@ -73,6 +76,8 @@ describe("helpText", () => {
     expect(output).toContain("/thinking <");
     expect(output).toContain("/keys");
     expect(output).toContain("/help keys");
+    expect(output).toContain("/palette");
+    expect(output).toContain("/command");
     expect(output).toContain("/rebind <action> <key>");
     expect(output).toContain("/search <query>");
     expect(output).toContain("/find <query>");

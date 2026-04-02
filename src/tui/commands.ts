@@ -12,6 +12,7 @@ const USAGE_FOOTER_LEVELS = ["off", "tokens", "full"];
 const REBIND_ACTIONS = [
   "agentPicker",
   "chatSearch",
+  "commandPalette",
   "helpOverlay",
   "inspectTool",
   "modelPicker",
@@ -39,6 +40,7 @@ export type SlashCommandOptions = {
 };
 
 const COMMAND_ALIASES: Record<string, string> = {
+  command: "palette",
   elev: "elevated",
   find: "search",
   grep: "search",
@@ -177,6 +179,11 @@ export function getSlashCommands(options: SlashCommandOptions = {}): SlashComman
       description: "Show keyboard shortcuts and slash commands",
       aliases: ["shortcuts"],
     },
+    {
+      name: "palette",
+      description: "Open the command palette",
+      aliases: ["command"],
+    },
     { name: "new", description: "Reset the session" },
     { name: "reset", description: "Reset the session" },
     { name: "settings", description: "Open settings" },
@@ -260,6 +267,8 @@ export function helpText(options: SlashCommandOptions = {}): string {
     "/keys",
     "/shortcuts",
     "/help keys",
+    "/palette",
+    "/command",
     "/new or /reset",
     "/abort",
     "/jobs",

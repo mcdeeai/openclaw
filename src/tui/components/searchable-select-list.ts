@@ -148,6 +148,11 @@ export class SearchableSelectList implements Component {
     return item.label || item.value;
   }
 
+  private getItemGroup(item: SelectItem): string | undefined {
+    const group = (item as { group?: unknown }).group;
+    return typeof group === "string" && group.trim().length > 0 ? group.trim() : undefined;
+  }
+
   private splitAnsiParts(text: string): Array<{ text: string; isAnsi: boolean }> {
     const parts: Array<{ text: string; isAnsi: boolean }> = [];
     ANSI_SGR_REGEX.lastIndex = 0;
@@ -239,10 +244,17 @@ export class SearchableSelectList implements Component {
     const endIndex = Math.min(startIndex + this.maxVisible, this.filteredItems.length);
 
     // Render visible items
+    const previousVisibleItem = startIndex > 0 ? this.filteredItems[startIndex - 1] : undefined;
+    let lastGroup = previousVisibleItem ? this.getItemGroup(previousVisibleItem) : undefined;
     for (let i = startIndex; i < endIndex; i++) {
       const item = this.filteredItems[i];
       if (!item) {
         continue;
+      }
+      const group = this.getItemGroup(item);
+      if (group && group !== lastGroup) {
+        lines.push(this.theme.description(`  ${group}`));
+        lastGroup = group;
       }
       const isSelected = i === this.selectedIndex;
       lines.push(this.renderItemLine(item, isSelected, width, query));

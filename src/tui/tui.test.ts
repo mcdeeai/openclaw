@@ -59,6 +59,12 @@ describe("tui slash commands", () => {
     const commands = getSlashCommands({});
     expect(commands.some((command) => command.name === "jobs")).toBe(true);
   });
+
+  it("includes command palette aliases", () => {
+    const commands = getSlashCommands({});
+    expect(commands.some((command) => command.name === "palette")).toBe(true);
+    expect(commands.some((command) => command.name === "command")).toBe(true);
+  });
 });
 
 describe("resolveTuiSessionKey", () => {

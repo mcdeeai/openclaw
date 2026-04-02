@@ -1,6 +1,7 @@
 export type TuiKeybindingAction =
   | "agentPicker"
   | "chatSearch"
+  | "commandPalette"
   | "helpOverlay"
   | "inspectTool"
   | "modelPicker"

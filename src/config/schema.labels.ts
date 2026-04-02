@@ -555,6 +555,7 @@ export const FIELD_LABELS: Record<string, string> = {
   "tui.projects[].path": "Project Path",
   "tui.keybindings": "TUI Keybindings",
   "tui.keybindings.agentPicker": "Agent Picker Shortcut",
+  "tui.keybindings.commandPalette": "Command Palette Shortcut",
   "tui.keybindings.helpOverlay": "Help Overlay Shortcut",
   "tui.keybindings.inspectTool": "Inspect Tool Shortcut",
   "tui.keybindings.modelPicker": "Model Picker Shortcut",
