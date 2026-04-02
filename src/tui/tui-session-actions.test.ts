@@ -48,6 +48,8 @@ describe("tui session actions", () => {
       activityStatus: "idle",
       statusTimeout: null,
       lastCtrlCAt: 0,
+      currentWorkingDirectory: "/tmp/openclaw",
+      currentProjectName: undefined,
     };
 
     const updateFooter = vi.fn();
@@ -158,6 +160,8 @@ describe("tui session actions", () => {
       activityStatus: "idle",
       statusTimeout: null,
       lastCtrlCAt: 0,
+      currentWorkingDirectory: "/tmp/openclaw",
+      currentProjectName: undefined,
     };
 
     const { applySessionInfoFromPatch, refreshSessionInfo } = createSessionActions({
@@ -244,6 +248,8 @@ describe("tui session actions", () => {
       activityStatus: "idle",
       statusTimeout: null,
       lastCtrlCAt: 0,
+      currentWorkingDirectory: "/tmp/openclaw",
+      currentProjectName: undefined,
     };
 
     const { setSession } = createSessionActions({

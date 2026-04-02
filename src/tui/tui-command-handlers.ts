@@ -6,6 +6,7 @@ import {
   normalizeUsageDisplay,
   resolveResponseUsageMode,
 } from "../auto-reply/thinking.js";
+import type { TuiProjectConfig } from "../config/types.tui.js";
 import type { SessionsPatchResult } from "../gateway/protocol/index.js";
 import { normalizeAgentId } from "../routing/session-key.js";
 import { helpText, parseCommand } from "./commands.js";
@@ -16,6 +17,7 @@ import type { GatewayChatClient } from "./gateway-chat.js";
 import { isTuiKeybindingAction, type TuiKeybindingResolver } from "./shortcut-bindings.js";
 import { buildShortcutHelpContent } from "./shortcut-help.js";
 import { sanitizeRenderableText } from "./tui-formatters.js";
+import { createProjectSwitcherOverlay } from "./tui-project-switcher.js";
 import { createSessionSwitcherOverlay } from "./tui-session-switcher.js";
 import { formatStatusSummary } from "./tui-status-summary.js";
 import type {
@@ -39,11 +41,13 @@ type CommandHandlerContext = {
   setSession: (key: string) => Promise<void>;
   refreshAgents: () => Promise<void>;
   abortActive: () => Promise<void>;
+  projects?: TuiProjectConfig[];
   openBackgroundStatusOverlay?: () => void;
   openShortcutHelpOverlay?: () => void;
   openFileViewerOverlay?: (path: string) => Promise<void>;
   openDiffViewerOverlay?: (path?: string) => Promise<void>;
   openToolInspectorOverlay?: () => void;
+  setWorkingDirectory: (path: string) => void;
   setActivityStatus: (text: string) => void;
   formatSessionKey: (key: string) => string;
   agentNames?: Map<string, string>;
@@ -75,11 +79,13 @@ export function createCommandHandlers(context: CommandHandlerContext) {
     setSession,
     refreshAgents,
     abortActive,
+    projects,
     openBackgroundStatusOverlay,
     openShortcutHelpOverlay,
     openFileViewerOverlay,
     openDiffViewerOverlay,
     openToolInspectorOverlay,
+    setWorkingDirectory,
     setActivityStatus,
     formatSessionKey,
     agentNames,
@@ -231,6 +237,22 @@ export function createCommandHandlers(context: CommandHandlerContext) {
     tui.requestRender();
   };
 
+  const openProjectSelector = async () => {
+    if (!projects || projects.length === 0) {
+      chatLog.addSystem("No projects configured. Add tui.projects to your openclaw config.");
+      tui.requestRender();
+      return;
+    }
+    const selector = createProjectSwitcherOverlay({
+      projects,
+      maxVisible: 9,
+    });
+    openSelector(selector, async (value) => {
+      setWorkingDirectory(value);
+      chatLog.addSystem(`project set to ${value}`);
+    });
+  };
+
   const openShortcutHelp = () => {
     if (openShortcutHelpOverlay) {
       openShortcutHelpOverlay();
@@ -303,6 +325,9 @@ export function createCommandHandlers(context: CommandHandlerContext) {
         break;
       case "sessions":
         await openSessionSelector();
+        break;
+      case "project":
+        await openProjectSelector();
         break;
       case "model":
         if (!args) {
@@ -613,6 +638,7 @@ export function createCommandHandlers(context: CommandHandlerContext) {
     sendMessage,
     openModelSelector,
     openAgentSelector,
+    openProjectSelector,
     openSessionSelector,
     openSettings,
     setAgent,

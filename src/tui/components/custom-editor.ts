@@ -10,8 +10,9 @@ export class CustomEditor extends Editor {
   onCtrlG?: () => void;
   onCtrlL?: () => void;
   onCtrlO?: () => void;
-  onCtrlP?: () => void;
-  onCtrlS?: () => void;
+  onProjectSwitcher?: () => void;
+  onSessionSwitcherLegacy?: () => void;
+  onSessionSwitcher?: () => void;
   onCtrlT?: () => void;
   onCtrlQuestion?: () => void;
   onShiftTab?: () => void;
@@ -45,12 +46,16 @@ export class CustomEditor extends Editor {
       this.onCtrlO();
       return;
     }
-    if (this.keybindings.matches("sessionSwitcherLegacy", data) && this.onCtrlP) {
-      this.onCtrlP();
+    if (this.keybindings.matches("projectSwitcher", data) && this.onProjectSwitcher) {
+      this.onProjectSwitcher();
       return;
     }
-    if (this.keybindings.matches("sessionSwitcher", data) && this.onCtrlS) {
-      this.onCtrlS();
+    if (this.keybindings.matches("sessionSwitcherLegacy", data) && this.onSessionSwitcherLegacy) {
+      this.onSessionSwitcherLegacy();
+      return;
+    }
+    if (this.keybindings.matches("sessionSwitcher", data) && this.onSessionSwitcher) {
+      this.onSessionSwitcher();
       return;
     }
     if (this.keybindings.matches("agentPicker", data) && this.onCtrlG) {

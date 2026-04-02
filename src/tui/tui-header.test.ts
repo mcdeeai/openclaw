@@ -13,6 +13,7 @@ describe("tui-header", () => {
       agentId: "main",
       agentName: "Paco",
       sessionKey: "agent:main:incident-ops",
+      currentProjectName: "Workspace",
       modelProvider: "anthropic",
       model: "claude-opus-4-6",
       sessionCount: 3,
@@ -20,7 +21,7 @@ describe("tui-header", () => {
     });
 
     expect(text).toBe(
-      "openclaw tui | agent Paco | model opus | session incident-ops | [3 sessions] | [thinking: high]",
+      "openclaw tui | agent Paco | project Workspace | model opus | session incident-ops | [3 sessions] | [thinking: high]",
     );
   });
 
@@ -72,5 +73,17 @@ describe("tui-header", () => {
   it("formats canonical agent session keys down to the operator-facing session label", () => {
     expect(formatTuiSessionKeyLabel("agent:main:workspace-a")).toBe("workspace-a");
     expect(formatTuiSessionKeyLabel("global")).toBe("global");
+  });
+
+  it("falls back to the cwd basename when no active project is set", () => {
+    const text = formatTuiHeader({
+      agentId: "main",
+      sessionKey: "agent:main:main",
+      currentWorkingDirectory: "/Users/mcdee/Projects/openclaw-operator-audit",
+      modelProvider: "openai",
+      model: "gpt-5.4",
+    });
+
+    expect(text).toContain("project openclaw-operator-audit");
   });
 });

@@ -15,6 +15,7 @@ const REBIND_ACTIONS = [
   "inspectTool",
   "modelPicker",
   "nextTool",
+  "projectSwitcher",
   "prevTool",
   "sessionSwitcher",
   "sessionSwitcherLegacy",
@@ -38,6 +39,7 @@ export type SlashCommandOptions = {
 
 const COMMAND_ALIASES: Record<string, string> = {
   elev: "elevated",
+  proj: "project",
   thinking: "think",
   shortcuts: "keys",
 };
@@ -96,6 +98,7 @@ export function getSlashCommands(options: SlashCommandOptions = {}): SlashComman
     { name: "agents", description: "Open agent picker" },
     { name: "session", description: "Switch session (or open picker)" },
     { name: "sessions", description: "Open session picker" },
+    { name: "project", description: "Switch project working directory", aliases: ["proj"] },
     {
       name: "model",
       description: "Set model (or open picker)",
@@ -231,6 +234,7 @@ export function helpText(options: SlashCommandOptions = {}): string {
     "/status",
     "/agent <id> (or /agents)",
     "/session <key> (or /sessions)",
+    "/project (or /proj)",
     "/model <provider/model> (or /models)",
     `/think <${thinkLevels}>`,
     `/thinking <${thinkLevels}>`,

@@ -70,6 +70,8 @@ describe("tui-event-handlers: handleAgentEvent", () => {
     activityStatus: "idle",
     statusTimeout: null,
     lastCtrlCAt: 0,
+    currentWorkingDirectory: "/tmp/openclaw",
+    currentProjectName: undefined,
     ...overrides,
   });
 

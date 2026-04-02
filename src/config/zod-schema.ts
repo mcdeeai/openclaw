@@ -237,6 +237,16 @@ const McpConfigSchema = z
 
 const TuiSchema = z
   .object({
+    projects: z
+      .array(
+        z
+          .object({
+            name: z.string().min(1),
+            path: z.string().min(1),
+          })
+          .strict(),
+      )
+      .optional(),
     keybindings: z
       .object({
         agentPicker: z.string().min(1).optional(),
@@ -244,6 +254,7 @@ const TuiSchema = z
         inspectTool: z.string().min(1).optional(),
         modelPicker: z.string().min(1).optional(),
         nextTool: z.string().min(1).optional(),
+        projectSwitcher: z.string().min(1).optional(),
         prevTool: z.string().min(1).optional(),
         sessionSwitcher: z.string().min(1).optional(),
         sessionSwitcherLegacy: z.string().min(1).optional(),

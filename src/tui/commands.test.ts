@@ -9,6 +9,7 @@ import {
 describe("parseCommand", () => {
   it("normalizes aliases and keeps command args", () => {
     expect(parseCommand("/elev full")).toEqual({ name: "elevated", args: "full" });
+    expect(parseCommand("/proj")).toEqual({ name: "project", args: "" });
     expect(parseCommand("/thinking high")).toEqual({ name: "think", args: "high" });
     expect(parseCommand("/shortcuts")).toEqual({ name: "keys", args: "" });
   });
@@ -37,6 +38,8 @@ describe("getSlashCommands", () => {
 
     expect(commands.some((command) => command.name === "view")).toBe(true);
     expect(commands.some((command) => command.name === "diff")).toBe(true);
+    expect(commands.some((command) => command.name === "project")).toBe(true);
+    expect(commands.some((command) => command.name === "proj")).toBe(true);
     expect(commands.some((command) => command.name === "keys")).toBe(true);
     expect(commands.some((command) => command.name === "rebind")).toBe(true);
     expect(commands.some((command) => command.name === "shortcuts")).toBe(true);
@@ -68,5 +71,6 @@ describe("helpText", () => {
     expect(output).toContain("/rebind <action> <key>");
     expect(output).toContain("/view <path>");
     expect(output).toContain("/diff [path]");
+    expect(output).toContain("/project (or /proj)");
   });
 });

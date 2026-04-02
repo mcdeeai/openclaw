@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { TuiProjectConfig } from "../config/types.tui.js";
 import { createTuiKeybindingResolver } from "./shortcut-bindings.js";
 import { createCommandHandlers } from "./tui-command-handlers.js";
 
@@ -17,6 +18,7 @@ function createHarness(params?: {
   setActivityStatus?: SetActivityStatusMock;
   isConnected?: boolean;
   activeChatRunId?: string | null;
+  projects?: TuiProjectConfig[];
 }) {
   const sendChat = params?.sendChat ?? vi.fn().mockResolvedValue({ runId: "r1" });
   const patchSession = params?.patchSession ?? vi.fn().mockResolvedValue({});
@@ -30,6 +32,15 @@ function createHarness(params?: {
   const openFileViewerOverlay = vi.fn().mockResolvedValue(undefined);
   const openDiffViewerOverlay = vi.fn().mockResolvedValue(undefined);
   const openToolInspectorOverlay = vi.fn();
+  const setWorkingDirectory = vi.fn();
+  let lastOverlay: {
+    onSelect?: (item: { value: string }) => void;
+    onCancel?: () => void;
+  } | null = null;
+  const openOverlay = vi.fn((component) => {
+    lastOverlay = component as typeof lastOverlay;
+  });
+  const closeOverlay = vi.fn();
   const noteLocalRunId = vi.fn();
   const noteLocalBtwRunId = vi.fn();
   const loadHistory =
@@ -58,18 +69,20 @@ function createHarness(params?: {
     opts: {},
     state: state as never,
     deliverDefault: false,
-    openOverlay: vi.fn(),
-    closeOverlay: vi.fn(),
+    openOverlay: openOverlay as never,
+    closeOverlay,
     refreshSessionInfo: refreshSessionInfo as never,
     loadHistory,
     setSession,
     refreshAgents: vi.fn(),
     abortActive: vi.fn(),
+    projects: params?.projects,
     openBackgroundStatusOverlay,
     openShortcutHelpOverlay,
     openFileViewerOverlay,
     openDiffViewerOverlay,
     openToolInspectorOverlay,
+    setWorkingDirectory,
     setActivityStatus,
     formatSessionKey: vi.fn(),
     applySessionInfoFromPatch: applySessionInfoFromPatch as never,
@@ -95,6 +108,10 @@ function createHarness(params?: {
     openFileViewerOverlay,
     openDiffViewerOverlay,
     openToolInspectorOverlay,
+    openOverlay,
+    closeOverlay,
+    lastOverlay: () => lastOverlay,
+    setWorkingDirectory,
     loadHistory,
     refreshSessionInfo,
     applySessionInfoFromPatch,
@@ -285,6 +302,39 @@ describe("tui command handlers", () => {
 
     expect(openDiffViewerOverlay).toHaveBeenNthCalledWith(1, undefined);
     expect(openDiffViewerOverlay).toHaveBeenNthCalledWith(2, "src/tui/tui.ts");
+    expect(requestRender).toHaveBeenCalled();
+  });
+
+  it("shows a helpful message when /project is used without configured projects", async () => {
+    const { handleCommand, addSystem, setWorkingDirectory } = createHarness();
+
+    await handleCommand("/project");
+
+    expect(addSystem).toHaveBeenCalledWith(
+      "No projects configured. Add tui.projects to your openclaw config.",
+    );
+    expect(setWorkingDirectory).not.toHaveBeenCalled();
+  });
+
+  it("changes the TUI working directory when a project is selected", async () => {
+    const { handleCommand, lastOverlay, setWorkingDirectory, closeOverlay, requestRender } =
+      createHarness({
+        projects: [
+          { name: "ClawRank", path: "/Users/mcdee/Projects/clawrank-v2" },
+          { name: "Workspace", path: "/Users/mcdee/.openclaw/workspace" },
+        ],
+      });
+
+    await handleCommand("/project");
+
+    const overlay = lastOverlay();
+    expect(overlay).toBeTruthy();
+
+    overlay?.onSelect?.({ value: "/Users/mcdee/.openclaw/workspace" });
+    await Promise.resolve();
+
+    expect(setWorkingDirectory).toHaveBeenCalledWith("/Users/mcdee/.openclaw/workspace");
+    expect(closeOverlay).toHaveBeenCalled();
     expect(requestRender).toHaveBeenCalled();
   });
 

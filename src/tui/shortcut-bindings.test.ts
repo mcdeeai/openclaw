@@ -16,11 +16,13 @@ describe("tui keybindings", () => {
     expect(
       resolveTuiKeybindings({
         config: {
+          projectSwitcher: "ctrl+b",
           sessionSwitcher: "ctrl+b",
           toggleTool: "space",
         },
       }),
     ).toMatchObject({
+      projectSwitcher: "ctrl+b",
       sessionSwitcher: "ctrl+b",
       toggleTool: "space",
       helpOverlay: DEFAULT_TUI_KEYBINDINGS.helpOverlay,
@@ -70,5 +72,13 @@ describe("tui keybindings", () => {
 
     expect(resolver.getBindings().inspectTool).toBe("i");
     expect(resolver.getBinding("inspectTool").matches("i")).toBe(true);
+  });
+
+  it("binds the project switcher to ctrl+p by default", () => {
+    const resolver = createTuiKeybindingResolver();
+
+    expect(resolver.getBindings().projectSwitcher).toBe("ctrl+p");
+    expect(resolver.getBinding("projectSwitcher").display).toBe("Ctrl+P");
+    expect(resolver.getBindings().sessionSwitcherLegacy).toBe("");
   });
 });

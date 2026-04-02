@@ -1,3 +1,4 @@
+import { basename } from "node:path";
 import { DEFAULT_PROVIDER } from "../agents/defaults.js";
 import { buildModelAliasIndex, modelKey, parseModelRef } from "../agents/model-selection.js";
 import type { OpenClawConfig } from "../config/config.js";
@@ -77,6 +78,8 @@ export function formatTuiHeader(params: {
   agentId: string;
   agentName?: string | null;
   sessionKey: string;
+  currentWorkingDirectory?: string | null;
+  currentProjectName?: string | null;
   sessionDisplayName?: string | null;
   modelProvider?: string | null;
   model?: string | null;
@@ -89,6 +92,10 @@ export function formatTuiHeader(params: {
     cleanLabel(params.sessionDisplayName) ?? formatTuiSessionKeyLabel(params.sessionKey),
     params.maxSessionLabelLength,
   );
+  const workingDirectory = cleanLabel(params.currentWorkingDirectory);
+  const projectLabel =
+    cleanLabel(params.currentProjectName) ??
+    (workingDirectory ? basename(workingDirectory) || workingDirectory : undefined);
   const modelLabel = resolveTuiModelLabel({
     cfg: params.cfg,
     provider: params.modelProvider,
@@ -98,9 +105,10 @@ export function formatTuiHeader(params: {
   const parts = [
     "openclaw tui",
     `agent ${agentLabel}`,
+    projectLabel ? `project ${projectLabel}` : null,
     `model ${modelLabel}`,
     `session ${sessionLabel}`,
-  ];
+  ].filter(Boolean) as string[];
 
   if (typeof params.sessionCount === "number" && Number.isFinite(params.sessionCount)) {
     const normalizedCount = Math.max(0, Math.floor(params.sessionCount));

@@ -4,6 +4,7 @@ export type TuiKeybindingAction =
   | "inspectTool"
   | "modelPicker"
   | "nextTool"
+  | "projectSwitcher"
   | "prevTool"
   | "sessionSwitcher"
   | "sessionSwitcherLegacy"
@@ -15,6 +16,12 @@ export type TuiKeybindingAction =
 
 export type TuiKeybindingsConfig = Partial<Record<TuiKeybindingAction, string>>;
 
+export type TuiProjectConfig = {
+  name: string;
+  path: string;
+};
+
 export type TuiConfig = {
   keybindings?: TuiKeybindingsConfig;
+  projects?: TuiProjectConfig[];
 };

@@ -40,6 +40,7 @@ import { formatTokens } from "./tui-formatters.js";
 import { formatTuiHeader, formatTuiSessionKeyLabel } from "./tui-header.js";
 import { createLocalShellRunner } from "./tui-local-shell.js";
 import { createOverlayHandlers } from "./tui-overlays.js";
+import { findActiveProjectName } from "./tui-project-switcher.js";
 import { createSessionActions } from "./tui-session-actions.js";
 import {
   createEditorSubmitHandler,
@@ -234,6 +235,11 @@ export async function runTui(opts: TuiOptions) {
   let sessionCount: number | null = null;
   let backgroundPollTimer: NodeJS.Timeout | null = null;
   let lastViewedFilePath: string | null = null;
+  let currentWorkingDirectory = process.cwd();
+  let currentProjectName = findActiveProjectName({
+    projects: config.tui?.projects,
+    cwd: currentWorkingDirectory,
+  });
   const localRunIds = new Set<string>();
   const localBtwRunIds = new Set<string>();
 
@@ -371,6 +377,18 @@ export async function runTui(opts: TuiOptions) {
     set lastCtrlCAt(value) {
       lastCtrlCAt = value;
     },
+    get currentWorkingDirectory() {
+      return currentWorkingDirectory;
+    },
+    set currentWorkingDirectory(value) {
+      currentWorkingDirectory = value;
+    },
+    get currentProjectName() {
+      return currentProjectName;
+    },
+    set currentProjectName(value) {
+      currentProjectName = value;
+    },
   };
 
   const noteLocalRunId = (runId: string) => {
@@ -455,7 +473,7 @@ export async function runTui(opts: TuiOptions) {
           provider: sessionInfo.modelProvider,
           model: sessionInfo.model,
         }),
-        process.cwd(),
+        currentWorkingDirectory,
       ),
     );
   };
@@ -486,6 +504,8 @@ export async function runTui(opts: TuiOptions) {
           agentId: currentAgentId,
           agentName: agentNames.get(currentAgentId),
           sessionKey: currentSessionKey,
+          currentWorkingDirectory,
+          currentProjectName,
           sessionDisplayName: sessionInfo.displayName,
           modelProvider: sessionInfo.modelProvider,
           model: sessionInfo.model,
@@ -660,6 +680,19 @@ export async function runTui(opts: TuiOptions) {
     renderStatus();
   };
 
+  const setWorkingDirectory = (nextPath: string) => {
+    currentWorkingDirectory = nextPath;
+    currentProjectName = findActiveProjectName({
+      projects: config.tui?.projects,
+      cwd: currentWorkingDirectory,
+    });
+    updateAutocompleteProvider();
+    updateHeader();
+    updateFooter();
+    setActivityStatus(`cwd ${currentWorkingDirectory}`);
+    tui.requestRender();
+  };
+
   const stopBackgroundPolling = () => {
     if (!backgroundPollTimer) {
       return;
@@ -820,43 +853,52 @@ export async function runTui(opts: TuiOptions) {
     process.exit(0);
   };
 
-  const { handleCommand, sendMessage, openModelSelector, openAgentSelector, openSessionSelector } =
-    createCommandHandlers({
-      client,
-      chatLog,
-      tui,
-      opts,
-      state,
-      deliverDefault,
-      openOverlay,
-      closeOverlay,
-      refreshSessionInfo,
-      applySessionInfoFromPatch,
-      loadHistory,
-      setSession,
-      refreshAgents,
-      abortActive,
-      openBackgroundStatusOverlay,
-      openShortcutHelpOverlay,
-      openFileViewerOverlay,
-      openDiffViewerOverlay,
-      openToolInspectorOverlay,
-      setActivityStatus,
-      formatSessionKey,
-      agentNames,
-      noteLocalRunId,
-      noteLocalBtwRunId,
-      forgetLocalRunId,
-      forgetLocalBtwRunId,
-      requestExit,
-      keybindings,
-    });
+  const {
+    handleCommand,
+    sendMessage,
+    openModelSelector,
+    openAgentSelector,
+    openProjectSelector,
+    openSessionSelector,
+  } = createCommandHandlers({
+    client,
+    chatLog,
+    tui,
+    opts,
+    state,
+    deliverDefault,
+    openOverlay,
+    closeOverlay,
+    refreshSessionInfo,
+    applySessionInfoFromPatch,
+    loadHistory,
+    setSession,
+    refreshAgents,
+    abortActive,
+    projects: config.tui?.projects,
+    openBackgroundStatusOverlay,
+    openShortcutHelpOverlay,
+    openFileViewerOverlay,
+    openDiffViewerOverlay,
+    openToolInspectorOverlay,
+    setWorkingDirectory,
+    setActivityStatus,
+    formatSessionKey,
+    agentNames,
+    noteLocalRunId,
+    noteLocalBtwRunId,
+    forgetLocalRunId,
+    forgetLocalBtwRunId,
+    requestExit,
+    keybindings,
+  });
 
   const { runLocalShellLine } = createLocalShellRunner({
     chatLog,
     tui,
     openOverlay,
     closeOverlay,
+    getCwd: () => currentWorkingDirectory,
   });
   updateAutocompleteProvider();
   const submitHandler = createEditorSubmitHandler({
@@ -940,10 +982,19 @@ export async function runTui(opts: TuiOptions) {
   editor.onCtrlG = () => {
     void openAgentSelector();
   };
-  editor.onCtrlP = () => {
+  editor.onProjectSwitcher = () => {
+    if (editor.getText().length > 0 || editor.isShowingAutocomplete()) {
+      return;
+    }
+    void openProjectSelector();
+  };
+  editor.onSessionSwitcherLegacy = () => {
+    if (editor.getText().length > 0 || editor.isShowingAutocomplete()) {
+      return;
+    }
     void openSessionSelector();
   };
-  editor.onCtrlS = () => {
+  editor.onSessionSwitcher = () => {
     if (editor.getText().length > 0 || editor.isShowingAutocomplete()) {
       return;
     }
@@ -1015,7 +1066,7 @@ export async function runTui(opts: TuiOptions) {
   async function openFileViewerOverlay(inputPath: string) {
     try {
       const content = await readArtifactFile({
-        cwd: process.cwd(),
+        cwd: currentWorkingDirectory,
         inputPath,
       });
       lastViewedFilePath = inputPath;
@@ -1043,7 +1094,7 @@ export async function runTui(opts: TuiOptions) {
   async function openDiffViewerOverlay(inputPath?: string) {
     try {
       const content = await readGitDiff({
-        cwd: process.cwd(),
+        cwd: currentWorkingDirectory,
         inputPath,
       });
       openOverlay(

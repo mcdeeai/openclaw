@@ -998,6 +998,12 @@ export const FIELD_HELP: Record<string, string> = {
   "ui.assistant.avatar":
     "Assistant avatar image source used in UI surfaces (URL, path, or data URI depending on runtime support). Use trusted assets and consistent branding dimensions for clean rendering.",
   tui: "Terminal UI settings for operator workflows.",
+  "tui.projects":
+    "Optional list of named project roots shown by the TUI project switcher. Each entry sets a display name and working directory without scanning the filesystem automatically.",
+  "tui.projects[].name":
+    "Operator-facing label shown in the TUI project switcher and header when this project is active.",
+  "tui.projects[].path":
+    "Absolute filesystem path used as the TUI working directory when this project is selected.",
   "tui.keybindings":
     "Optional TUI shortcut overrides. Map action names to simple key sequence strings such as ctrl+o, ctrl+s, tab, or shift+tab.",
   "tui.keybindings.agentPicker": "Shortcut for opening the agent picker.",
@@ -1006,12 +1012,14 @@ export const FIELD_HELP: Record<string, string> = {
     "Shortcut for opening the selected tool inspector when the composer is empty.",
   "tui.keybindings.modelPicker": "Shortcut for opening the model picker.",
   "tui.keybindings.nextTool": "Shortcut for selecting the next tool when the composer is empty.",
+  "tui.keybindings.projectSwitcher":
+    "Shortcut for opening the project switcher and changing the TUI working directory.",
   "tui.keybindings.prevTool":
     "Shortcut for selecting the previous tool when the composer is empty.",
   "tui.keybindings.sessionSwitcher":
     "Shortcut for opening the session switcher when the composer is empty.",
   "tui.keybindings.sessionSwitcherLegacy":
-    "Compatibility shortcut for opening the session switcher. The default remains ctrl+p.",
+    "Compatibility shortcut for opening the session switcher when older shortcut setups still expect a separate binding.",
   "tui.keybindings.thinkingToggle":
     "Shortcut for toggling thinking visibility in the current session.",
   "tui.keybindings.viewDiff":
