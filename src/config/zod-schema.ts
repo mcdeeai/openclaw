@@ -235,6 +235,27 @@ const McpConfigSchema = z
   .strict()
   .optional();
 
+const TuiSchema = z
+  .object({
+    keybindings: z
+      .object({
+        agentPicker: z.string().min(1).optional(),
+        helpOverlay: z.string().min(1).optional(),
+        modelPicker: z.string().min(1).optional(),
+        nextTool: z.string().min(1).optional(),
+        prevTool: z.string().min(1).optional(),
+        sessionSwitcher: z.string().min(1).optional(),
+        sessionSwitcherLegacy: z.string().min(1).optional(),
+        thinkingToggle: z.string().min(1).optional(),
+        toggleAllTools: z.string().min(1).optional(),
+        toggleTool: z.string().min(1).optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict()
+  .optional();
+
 export const OpenClawSchema = z
   .object({
     $schema: z.string().optional(),
@@ -661,6 +682,7 @@ export const OpenClawSchema = z
       .strict()
       .optional(),
     talk: TalkSchema.optional(),
+    tui: TuiSchema,
     gateway: z
       .object({
         port: z.number().int().positive().optional(),

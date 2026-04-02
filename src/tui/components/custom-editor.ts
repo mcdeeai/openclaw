@@ -1,28 +1,9 @@
 import { Editor, Key, matchesKey } from "@mariozechner/pi-tui";
-import { CUSTOM_EDITOR_SHORTCUTS, matchesShortcutBinding } from "../shortcut-bindings.js";
-
-const shortcutHelpBinding = CUSTOM_EDITOR_SHORTCUTS.find(
-  (binding) => binding.id === "shortcutHelp",
-);
-const modelPickerBinding = CUSTOM_EDITOR_SHORTCUTS.find((binding) => binding.id === "modelPicker");
-const toolsToggleAllBinding = CUSTOM_EDITOR_SHORTCUTS.find(
-  (binding) => binding.id === "toolsToggleAll",
-);
-const sessionPickerLegacyBinding = CUSTOM_EDITOR_SHORTCUTS.find(
-  (binding) => binding.id === "sessionPickerLegacy",
-);
-const sessionPickerBinding = CUSTOM_EDITOR_SHORTCUTS.find(
-  (binding) => binding.id === "sessionPicker",
-);
-const agentPickerBinding = CUSTOM_EDITOR_SHORTCUTS.find((binding) => binding.id === "agentPicker");
-const thinkingToggleBinding = CUSTOM_EDITOR_SHORTCUTS.find(
-  (binding) => binding.id === "thinkingToggle",
-);
-const toolPreviousBinding = CUSTOM_EDITOR_SHORTCUTS.find(
-  (binding) => binding.id === "toolPrevious",
-);
+import type { TuiKeybindingResolver } from "../shortcut-bindings.js";
 
 export class CustomEditor extends Editor {
+  private readonly keybindings: TuiKeybindingResolver;
+
   onEscape?: () => void;
   onCtrlC?: () => void;
   onCtrlD?: () => void;
@@ -36,64 +17,49 @@ export class CustomEditor extends Editor {
   onShiftTab?: () => void;
   onAltEnter?: () => void;
 
+  constructor(
+    tui: ConstructorParameters<typeof Editor>[0],
+    theme: ConstructorParameters<typeof Editor>[1],
+    keybindings: TuiKeybindingResolver,
+  ) {
+    super(tui, theme);
+    this.keybindings = keybindings;
+  }
+
   handleInput(data: string): void {
     if (matchesKey(data, Key.alt("enter")) && this.onAltEnter) {
       this.onAltEnter();
       return;
     }
-    if (
-      shortcutHelpBinding &&
-      matchesShortcutBinding(data, shortcutHelpBinding) &&
-      this.onCtrlQuestion
-    ) {
+    if (this.keybindings.matches("helpOverlay", data) && this.onCtrlQuestion) {
       this.onCtrlQuestion();
       return;
     }
-    if (modelPickerBinding && matchesShortcutBinding(data, modelPickerBinding) && this.onCtrlL) {
+    if (this.keybindings.matches("modelPicker", data) && this.onCtrlL) {
       this.onCtrlL();
       return;
     }
-    if (
-      toolsToggleAllBinding &&
-      matchesShortcutBinding(data, toolsToggleAllBinding) &&
-      this.onCtrlO
-    ) {
+    if (this.keybindings.matches("toggleAllTools", data) && this.onCtrlO) {
       this.onCtrlO();
       return;
     }
-    if (
-      sessionPickerLegacyBinding &&
-      matchesShortcutBinding(data, sessionPickerLegacyBinding) &&
-      this.onCtrlP
-    ) {
+    if (this.keybindings.matches("sessionSwitcherLegacy", data) && this.onCtrlP) {
       this.onCtrlP();
       return;
     }
-    if (
-      sessionPickerBinding &&
-      matchesShortcutBinding(data, sessionPickerBinding) &&
-      this.onCtrlS
-    ) {
+    if (this.keybindings.matches("sessionSwitcher", data) && this.onCtrlS) {
       this.onCtrlS();
       return;
     }
-    if (agentPickerBinding && matchesShortcutBinding(data, agentPickerBinding) && this.onCtrlG) {
+    if (this.keybindings.matches("agentPicker", data) && this.onCtrlG) {
       this.onCtrlG();
       return;
     }
-    if (
-      thinkingToggleBinding &&
-      matchesShortcutBinding(data, thinkingToggleBinding) &&
-      this.onCtrlT
-    ) {
+    if (this.keybindings.matches("thinkingToggle", data) && this.onCtrlT) {
       this.onCtrlT();
       return;
     }
-    if (
-      toolPreviousBinding &&
-      matchesShortcutBinding(data, toolPreviousBinding) &&
-      this.onShiftTab
-    ) {
+    if (this.keybindings.matches("prevTool", data) && this.onShiftTab) {
       this.onShiftTab();
       return;
     }

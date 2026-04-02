@@ -9624,6 +9624,58 @@ export const GENERATED_BASE_CONFIG_SCHEMA = {
         },
         additionalProperties: false,
       },
+      tui: {
+        type: "object",
+        properties: {
+          keybindings: {
+            type: "object",
+            properties: {
+              agentPicker: {
+                type: "string",
+                minLength: 1,
+              },
+              helpOverlay: {
+                type: "string",
+                minLength: 1,
+              },
+              modelPicker: {
+                type: "string",
+                minLength: 1,
+              },
+              nextTool: {
+                type: "string",
+                minLength: 1,
+              },
+              prevTool: {
+                type: "string",
+                minLength: 1,
+              },
+              sessionSwitcher: {
+                type: "string",
+                minLength: 1,
+              },
+              sessionSwitcherLegacy: {
+                type: "string",
+                minLength: 1,
+              },
+              thinkingToggle: {
+                type: "string",
+                minLength: 1,
+              },
+              toggleAllTools: {
+                type: "string",
+                minLength: 1,
+              },
+              toggleTool: {
+                type: "string",
+                minLength: 1,
+              },
+            },
+            additionalProperties: false,
+          },
+        },
+        additionalProperties: false,
+      },
       gateway: {
         type: "object",
         properties: {
@@ -11350,6 +11402,13 @@ export const GENERATED_BASE_CONFIG_SCHEMA = {
       group: "Talk",
       order: 140,
       help: "Talk-mode voice synthesis settings for voice identity, model selection, output format, and interruption behavior. Use this section to tune human-facing voice UX while controlling latency and cost.",
+      tags: ["advanced"],
+    },
+    tui: {
+      label: "TUI",
+      group: "TUI",
+      order: 145,
+      help: "Terminal UI settings for operator workflows.",
       tags: ["advanced"],
     },
     channels: {
@@ -14045,6 +14104,61 @@ export const GENERATED_BASE_CONFIG_SCHEMA = {
     "ui.assistant.avatar": {
       label: "Assistant Avatar",
       help: "Assistant avatar image source used in UI surfaces (URL, path, or data URI depending on runtime support). Use trusted assets and consistent branding dimensions for clean rendering.",
+      tags: ["advanced"],
+    },
+    "tui.keybindings": {
+      label: "TUI Keybindings",
+      help: "Optional TUI shortcut overrides. Map action names to simple key sequence strings such as ctrl+o, ctrl+s, tab, or shift+tab.",
+      tags: ["advanced"],
+    },
+    "tui.keybindings.agentPicker": {
+      label: "Agent Picker Shortcut",
+      help: "Shortcut for opening the agent picker.",
+      tags: ["advanced"],
+    },
+    "tui.keybindings.helpOverlay": {
+      label: "Help Overlay Shortcut",
+      help: "Shortcut for opening the keyboard shortcut help overlay.",
+      tags: ["advanced"],
+    },
+    "tui.keybindings.modelPicker": {
+      label: "Model Picker Shortcut",
+      help: "Shortcut for opening the model picker.",
+      tags: ["advanced"],
+    },
+    "tui.keybindings.nextTool": {
+      label: "Next Tool Shortcut",
+      help: "Shortcut for selecting the next tool when the composer is empty.",
+      tags: ["advanced"],
+    },
+    "tui.keybindings.prevTool": {
+      label: "Previous Tool Shortcut",
+      help: "Shortcut for selecting the previous tool when the composer is empty.",
+      tags: ["advanced"],
+    },
+    "tui.keybindings.sessionSwitcher": {
+      label: "Session Switcher Shortcut",
+      help: "Shortcut for opening the session switcher when the composer is empty.",
+      tags: ["storage"],
+    },
+    "tui.keybindings.sessionSwitcherLegacy": {
+      label: "Legacy Session Switcher Shortcut",
+      help: "Compatibility shortcut for opening the session switcher. The default remains ctrl+p.",
+      tags: ["storage"],
+    },
+    "tui.keybindings.thinkingToggle": {
+      label: "Thinking Toggle Shortcut",
+      help: "Shortcut for toggling thinking visibility in the current session.",
+      tags: ["advanced"],
+    },
+    "tui.keybindings.toggleAllTools": {
+      label: "Toggle All Tools Shortcut",
+      help: "Shortcut for expanding or collapsing all tool output blocks.",
+      tags: ["advanced"],
+    },
+    "tui.keybindings.toggleTool": {
+      label: "Toggle Tool Shortcut",
+      help: "Shortcut for expanding or collapsing the currently selected tool when the composer is empty.",
       tags: ["advanced"],
     },
     "browser.evaluateEnabled": {

@@ -997,6 +997,24 @@ export const FIELD_HELP: Record<string, string> = {
     "Display name shown for the assistant in UI views, chat chrome, and status contexts. Keep this stable so operators can reliably identify which assistant persona is active.",
   "ui.assistant.avatar":
     "Assistant avatar image source used in UI surfaces (URL, path, or data URI depending on runtime support). Use trusted assets and consistent branding dimensions for clean rendering.",
+  tui: "Terminal UI settings for operator workflows.",
+  "tui.keybindings":
+    "Optional TUI shortcut overrides. Map action names to simple key sequence strings such as ctrl+o, ctrl+s, tab, or shift+tab.",
+  "tui.keybindings.agentPicker": "Shortcut for opening the agent picker.",
+  "tui.keybindings.helpOverlay": "Shortcut for opening the keyboard shortcut help overlay.",
+  "tui.keybindings.modelPicker": "Shortcut for opening the model picker.",
+  "tui.keybindings.nextTool": "Shortcut for selecting the next tool when the composer is empty.",
+  "tui.keybindings.prevTool":
+    "Shortcut for selecting the previous tool when the composer is empty.",
+  "tui.keybindings.sessionSwitcher":
+    "Shortcut for opening the session switcher when the composer is empty.",
+  "tui.keybindings.sessionSwitcherLegacy":
+    "Compatibility shortcut for opening the session switcher. The default remains ctrl+p.",
+  "tui.keybindings.thinkingToggle":
+    "Shortcut for toggling thinking visibility in the current session.",
+  "tui.keybindings.toggleAllTools": "Shortcut for expanding or collapsing all tool output blocks.",
+  "tui.keybindings.toggleTool":
+    "Shortcut for expanding or collapsing the currently selected tool when the composer is empty.",
   plugins:
     "Plugin system controls for enabling extensions, constraining load scope, configuring entries, and tracking installs. Keep plugin policy explicit and least-privilege in production environments.",
   "plugins.enabled":

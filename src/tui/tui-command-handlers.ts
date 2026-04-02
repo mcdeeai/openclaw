@@ -13,6 +13,7 @@ import type { ChatLog } from "./components/chat-log.js";
 import { createSearchableSelectList, createSettingsList } from "./components/selectors.js";
 import { ShortcutHelpOverlay } from "./components/shortcut-help-overlay.js";
 import type { GatewayChatClient } from "./gateway-chat.js";
+import { isTuiKeybindingAction, type TuiKeybindingResolver } from "./shortcut-bindings.js";
 import { buildShortcutHelpContent } from "./shortcut-help.js";
 import { sanitizeRenderableText } from "./tui-formatters.js";
 import { createSessionSwitcherOverlay } from "./tui-session-switcher.js";
@@ -49,6 +50,7 @@ type CommandHandlerContext = {
   forgetLocalRunId?: (runId: string) => void;
   forgetLocalBtwRunId?: (runId: string) => void;
   requestExit: () => void;
+  keybindings: TuiKeybindingResolver;
 };
 
 function isBtwCommand(text: string): boolean {
@@ -80,6 +82,7 @@ export function createCommandHandlers(context: CommandHandlerContext) {
     forgetLocalRunId,
     forgetLocalBtwRunId,
     requestExit,
+    keybindings,
   } = context;
 
   const setAgent = async (id: string) => {
@@ -497,6 +500,21 @@ export function createCommandHandlers(context: CommandHandlerContext) {
       case "jobs":
         openBackgroundStatusOverlay?.();
         break;
+      case "rebind": {
+        const [action, ...sequenceParts] = args.split(/\s+/).filter(Boolean);
+        const sequence = sequenceParts.join(" ").trim();
+        if (!action || !sequence) {
+          chatLog.addSystem(`usage: /rebind <${keybindings.listActions().join("|")}> <key>`);
+          break;
+        }
+        if (!isTuiKeybindingAction(action)) {
+          chatLog.addSystem(`unknown keybinding action: ${action}`);
+          break;
+        }
+        const binding = keybindings.rebind(action, sequence);
+        chatLog.addSystem(`rebound ${action} to ${binding.display} for this session`);
+        break;
+      }
       case "keys":
         openShortcutHelp();
         break;

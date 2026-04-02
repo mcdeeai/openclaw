@@ -5,7 +5,11 @@ import {
   type Keybinding,
 } from "@mariozechner/pi-tui";
 import { getSlashCommandReferenceEntries, type SlashCommandOptions } from "./commands.js";
-import { CUSTOM_EDITOR_SHORTCUTS, GLOBAL_TUI_SHORTCUTS } from "./shortcut-bindings.js";
+import {
+  CUSTOM_EDITOR_SHORTCUTS,
+  GLOBAL_TUI_SHORTCUTS,
+  getShortcutBinding,
+} from "./shortcut-bindings.js";
 
 export type ShortcutHelpSection = {
   title: string;
@@ -70,14 +74,14 @@ export function buildShortcutHelpSections(
   ];
 
   const navigationEntries = [
-    `${CUSTOM_EDITOR_SHORTCUTS.find((binding) => binding.id === "sessionPicker")?.display ?? "Ctrl+S"} — Open session switcher`,
-    `${GLOBAL_TUI_SHORTCUTS.find((binding) => binding.id === "toolNext")?.display ?? "Tab"} / ${CUSTOM_EDITOR_SHORTCUTS.find((binding) => binding.id === "toolPrevious")?.display ?? "Shift+Tab"} — Select next/previous tool when the composer is empty`,
-    `${GLOBAL_TUI_SHORTCUTS.find((binding) => binding.id === "toolToggleSelected")?.display ?? "Enter"} — Expand/collapse selected tool when the composer is empty`,
-    `${CUSTOM_EDITOR_SHORTCUTS.find((binding) => binding.id === "toolsToggleAll")?.display ?? "Ctrl+O"} — Expand/collapse all tools`,
+    `${getShortcutBinding(CUSTOM_EDITOR_SHORTCUTS, "sessionSwitcher")?.display ?? "Ctrl+S"} — Open session switcher`,
+    `${getShortcutBinding(GLOBAL_TUI_SHORTCUTS, "nextTool")?.display ?? "Tab"} / ${getShortcutBinding(CUSTOM_EDITOR_SHORTCUTS, "prevTool")?.display ?? "Shift+Tab"} — Select next/previous tool when the composer is empty`,
+    `${getShortcutBinding(GLOBAL_TUI_SHORTCUTS, "toggleTool")?.display ?? "Enter"} — Expand/collapse selected tool when the composer is empty`,
+    `${getShortcutBinding(CUSTOM_EDITOR_SHORTCUTS, "toggleAllTools")?.display ?? "Ctrl+O"} — Expand/collapse all tools`,
   ];
 
   const overlayEntries = [
-    `${CUSTOM_EDITOR_SHORTCUTS.find((binding) => binding.id === "shortcutHelp")?.display ?? "Ctrl+?"} — Open keyboard shortcut help`,
+    `${getShortcutBinding(CUSTOM_EDITOR_SHORTCUTS, "helpOverlay")?.display ?? "Ctrl+?"} — Open keyboard shortcut help`,
   ];
   takeCommandEntries(
     commands,

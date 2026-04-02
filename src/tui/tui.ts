@@ -22,7 +22,7 @@ import { ChatLog } from "./components/chat-log.js";
 import { CustomEditor } from "./components/custom-editor.js";
 import { ShortcutHelpOverlay } from "./components/shortcut-help-overlay.js";
 import { GatewayChatClient } from "./gateway-chat.js";
-import { GLOBAL_TUI_SHORTCUTS, matchesShortcutBinding } from "./shortcut-bindings.js";
+import { createTuiKeybindingResolver } from "./shortcut-bindings.js";
 import { buildShortcutHelpContent } from "./shortcut-help.js";
 import { editorTheme, theme } from "./theme/theme.js";
 import {
@@ -421,6 +421,7 @@ export async function runTui(opts: TuiOptions) {
   });
 
   const tui = new TUI(new ProcessTerminal());
+  const keybindings = createTuiKeybindingResolver(config.tui?.keybindings);
   const dedupeBackspace = createBackspaceDeduper();
   tui.addInputListener((data) => {
     const next = dedupeBackspace(data);
@@ -433,7 +434,7 @@ export async function runTui(opts: TuiOptions) {
   const statusContainer = new Container();
   const footer = new Text("", 1, 0);
   const chatLog = new ChatLog();
-  const editor = new CustomEditor(tui, editorTheme);
+  const editor = new CustomEditor(tui, editorTheme, keybindings);
   const root = new Container();
   root.addChild(header);
   root.addChild(chatLog);
@@ -840,6 +841,7 @@ export async function runTui(opts: TuiOptions) {
       forgetLocalRunId,
       forgetLocalBtwRunId,
       requestExit,
+      keybindings,
     });
 
   const { runLocalShellLine } = createLocalShellRunner({
@@ -859,7 +861,7 @@ export async function runTui(opts: TuiOptions) {
         return;
       }
       shortcutHintShown = true;
-      chatLog.addSystem("hint: Ctrl+? or /keys for help");
+      chatLog.addSystem(`hint: ${keybindings.getBinding("helpOverlay").display} or /keys for help`);
       tui.requestRender();
     },
   });
@@ -998,12 +1000,7 @@ export async function runTui(opts: TuiOptions) {
     if (editor.getText().length > 0 || editor.isShowingAutocomplete()) {
       return undefined;
     }
-    if (
-      matchesShortcutBinding(
-        data,
-        GLOBAL_TUI_SHORTCUTS.find((binding) => binding.id === "toolNext")!,
-      )
-    ) {
+    if (keybindings.matches("nextTool", data)) {
       if (!chatLog.selectNextTool()) {
         return undefined;
       }
@@ -1011,12 +1008,7 @@ export async function runTui(opts: TuiOptions) {
       tui.requestRender();
       return { consume: true };
     }
-    if (
-      matchesShortcutBinding(
-        data,
-        GLOBAL_TUI_SHORTCUTS.find((binding) => binding.id === "toolToggleSelected")!,
-      )
-    ) {
+    if (keybindings.matches("toggleTool", data)) {
       const toggled = chatLog.toggleSelectedTool();
       if (!toggled) {
         return undefined;

@@ -36,6 +36,7 @@ describe("getSlashCommands", () => {
     const commands = getSlashCommands();
 
     expect(commands.some((command) => command.name === "keys")).toBe(true);
+    expect(commands.some((command) => command.name === "rebind")).toBe(true);
     expect(commands.some((command) => command.name === "shortcuts")).toBe(true);
     expect(commands.some((command) => command.name === "thinking")).toBe(true);
   });
@@ -62,5 +63,6 @@ describe("helpText", () => {
     expect(output).toContain("/thinking <");
     expect(output).toContain("/keys");
     expect(output).toContain("/help keys");
+    expect(output).toContain("/rebind <action> <key>");
   });
 });

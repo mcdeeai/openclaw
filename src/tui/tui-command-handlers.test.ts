@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { createTuiKeybindingResolver } from "./shortcut-bindings.js";
 import { createCommandHandlers } from "./tui-command-handlers.js";
 
 type LoadHistoryMock = ReturnType<typeof vi.fn> & (() => Promise<void>);
@@ -34,12 +35,18 @@ function createHarness(params?: {
   const applySessionInfoFromPatch = params?.applySessionInfoFromPatch ?? vi.fn();
   const setActivityStatus = params?.setActivityStatus ?? (vi.fn() as SetActivityStatusMock);
   const state = {
+    agents: [],
+    agentDefaultId: "main",
+    currentAgentId: "main",
     currentSessionKey: "agent:main:main",
     activeChatRunId: params?.activeChatRunId ?? null,
     pendingOptimisticUserMessage: false,
     isConnected: params?.isConnected ?? true,
     sessionInfo: {},
+    toolsExpanded: false,
+    showThinking: false,
   };
+  const keybindings = createTuiKeybindingResolver();
 
   const { handleCommand } = createCommandHandlers({
     client: { sendChat, patchSession, resetSession } as never,
@@ -65,6 +72,7 @@ function createHarness(params?: {
     forgetLocalRunId: vi.fn(),
     forgetLocalBtwRunId: vi.fn(),
     requestExit: vi.fn(),
+    keybindings,
   });
 
   return {
@@ -84,6 +92,7 @@ function createHarness(params?: {
     setActivityStatus,
     noteLocalRunId,
     noteLocalBtwRunId,
+    keybindings,
     state,
   };
 }
@@ -248,6 +257,23 @@ describe("tui command handlers", () => {
 
     expect(openShortcutHelpOverlay).toHaveBeenCalledTimes(3);
     expect(requestRender).toHaveBeenCalled();
+  });
+
+  it("supports runtime rebinding for the current session", async () => {
+    const { handleCommand, addSystem, keybindings } = createHarness();
+
+    await handleCommand("/rebind helpOverlay ctrl+h");
+
+    expect(keybindings.getBindings().helpOverlay).toBe("ctrl+h");
+    expect(addSystem).toHaveBeenCalledWith("rebound helpOverlay to Ctrl+H for this session");
+  });
+
+  it("rejects unknown /rebind actions", async () => {
+    const { handleCommand, addSystem } = createHarness();
+
+    await handleCommand("/rebind nope ctrl+h");
+
+    expect(addSystem).toHaveBeenCalledWith("unknown keybinding action: nope");
   });
 
   it("rejects invalid /activation values before patching the session", async () => {

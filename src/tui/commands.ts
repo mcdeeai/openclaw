@@ -9,6 +9,18 @@ const REASONING_LEVELS = ["on", "off"];
 const ELEVATED_LEVELS = ["on", "off", "ask", "full"];
 const ACTIVATION_LEVELS = ["mention", "always"];
 const USAGE_FOOTER_LEVELS = ["off", "tokens", "full"];
+const REBIND_ACTIONS = [
+  "agentPicker",
+  "helpOverlay",
+  "modelPicker",
+  "nextTool",
+  "prevTool",
+  "sessionSwitcher",
+  "sessionSwitcherLegacy",
+  "thinkingToggle",
+  "toggleAllTools",
+  "toggleTool",
+];
 
 export type ParsedCommand = {
   name: string;
@@ -129,6 +141,15 @@ export function getSlashCommands(options: SlashCommandOptions = {}): SlashComman
     { name: "abort", description: "Abort active run" },
     { name: "jobs", description: "Show background activity summary" },
     {
+      name: "rebind",
+      description: "Rebind a TUI shortcut for this session",
+      getArgumentCompletions: (prefix) =>
+        REBIND_ACTIONS.filter((value) => value.startsWith(prefix)).map((value) => ({
+          value,
+          label: value,
+        })),
+    },
+    {
       name: "keys",
       description: "Show keyboard shortcuts and slash commands",
       aliases: ["shortcuts"],
@@ -208,6 +229,7 @@ export function helpText(options: SlashCommandOptions = {}): string {
     "/elevated <on|off|ask|full>",
     "/elev <on|off|ask|full>",
     "/activation <mention|always>",
+    "/rebind <action> <key>",
     "/keys",
     "/shortcuts",
     "/help keys",

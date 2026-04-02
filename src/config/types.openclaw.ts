@@ -28,6 +28,7 @@ import type { PluginsConfig } from "./types.plugins.js";
 import type { SecretsConfig } from "./types.secrets.js";
 import type { SkillsConfig } from "./types.skills.js";
 import type { ToolsConfig } from "./types.tools.js";
+import type { TuiConfig } from "./types.tui.js";
 
 export type OpenClawConfig = {
   meta?: {
@@ -119,6 +120,7 @@ export type OpenClawConfig = {
   discovery?: DiscoveryConfig;
   canvasHost?: CanvasHostConfig;
   talk?: TalkConfig;
+  tui?: TuiConfig;
   gateway?: GatewayConfig;
   memory?: MemoryConfig;
   mcp?: McpConfig;
