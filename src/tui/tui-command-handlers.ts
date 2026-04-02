@@ -43,6 +43,7 @@ type CommandHandlerContext = {
   openShortcutHelpOverlay?: () => void;
   openFileViewerOverlay?: (path: string) => Promise<void>;
   openDiffViewerOverlay?: (path?: string) => Promise<void>;
+  openToolInspectorOverlay?: () => void;
   setActivityStatus: (text: string) => void;
   formatSessionKey: (key: string) => string;
   agentNames?: Map<string, string>;
@@ -78,6 +79,7 @@ export function createCommandHandlers(context: CommandHandlerContext) {
     openShortcutHelpOverlay,
     openFileViewerOverlay,
     openDiffViewerOverlay,
+    openToolInspectorOverlay,
     setActivityStatus,
     formatSessionKey,
     agentNames,
@@ -521,6 +523,9 @@ export function createCommandHandlers(context: CommandHandlerContext) {
           break;
         }
         await openDiffViewerOverlay(args || undefined);
+        break;
+      case "inspect":
+        openToolInspectorOverlay?.();
         break;
       case "rebind": {
         const [action, ...sequenceParts] = args.split(/\s+/).filter(Boolean);

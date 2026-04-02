@@ -12,6 +12,7 @@ const USAGE_FOOTER_LEVELS = ["off", "tokens", "full"];
 const REBIND_ACTIONS = [
   "agentPicker",
   "helpOverlay",
+  "inspectTool",
   "modelPicker",
   "nextTool",
   "prevTool",
@@ -146,6 +147,10 @@ export function getSlashCommands(options: SlashCommandOptions = {}): SlashComman
     {
       name: "diff",
       description: "Open a git diff overlay for the current working directory or file",
+    },
+    {
+      name: "inspect",
+      description: "Open the inspector overlay for the selected tool",
     },
     {
       name: "rebind",

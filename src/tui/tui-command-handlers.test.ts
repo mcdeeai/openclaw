@@ -29,6 +29,7 @@ function createHarness(params?: {
   const openShortcutHelpOverlay = vi.fn();
   const openFileViewerOverlay = vi.fn().mockResolvedValue(undefined);
   const openDiffViewerOverlay = vi.fn().mockResolvedValue(undefined);
+  const openToolInspectorOverlay = vi.fn();
   const noteLocalRunId = vi.fn();
   const noteLocalBtwRunId = vi.fn();
   const loadHistory =
@@ -68,6 +69,7 @@ function createHarness(params?: {
     openShortcutHelpOverlay,
     openFileViewerOverlay,
     openDiffViewerOverlay,
+    openToolInspectorOverlay,
     setActivityStatus,
     formatSessionKey: vi.fn(),
     applySessionInfoFromPatch: applySessionInfoFromPatch as never,
@@ -92,6 +94,7 @@ function createHarness(params?: {
     openShortcutHelpOverlay,
     openFileViewerOverlay,
     openDiffViewerOverlay,
+    openToolInspectorOverlay,
     loadHistory,
     refreshSessionInfo,
     applySessionInfoFromPatch,
@@ -282,6 +285,15 @@ describe("tui command handlers", () => {
 
     expect(openDiffViewerOverlay).toHaveBeenNthCalledWith(1, undefined);
     expect(openDiffViewerOverlay).toHaveBeenNthCalledWith(2, "src/tui/tui.ts");
+    expect(requestRender).toHaveBeenCalled();
+  });
+
+  it("opens the selected tool inspector for /inspect", async () => {
+    const { handleCommand, openToolInspectorOverlay, requestRender } = createHarness();
+
+    await handleCommand("/inspect");
+
+    expect(openToolInspectorOverlay).toHaveBeenCalledTimes(1);
     expect(requestRender).toHaveBeenCalled();
   });
 

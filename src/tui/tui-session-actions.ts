@@ -344,8 +344,9 @@ export function createSessionActions(context: SessionActionContext) {
           }
           const toolCallId = asString(message.toolCallId, "");
           const toolName = asString(message.toolName, "tool");
-          const component = chatLog.startTool(toolCallId, toolName, {});
-          component.setResult(
+          chatLog.startTool(toolCallId, toolName, {});
+          chatLog.updateToolResult(
+            toolCallId,
             {
               content: Array.isArray(message.content)
                 ? (message.content as Record<string, unknown>[])

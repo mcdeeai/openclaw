@@ -553,6 +553,7 @@ export const FIELD_LABELS: Record<string, string> = {
   "tui.keybindings": "TUI Keybindings",
   "tui.keybindings.agentPicker": "Agent Picker Shortcut",
   "tui.keybindings.helpOverlay": "Help Overlay Shortcut",
+  "tui.keybindings.inspectTool": "Inspect Tool Shortcut",
   "tui.keybindings.modelPicker": "Model Picker Shortcut",
   "tui.keybindings.nextTool": "Next Tool Shortcut",
   "tui.keybindings.prevTool": "Previous Tool Shortcut",

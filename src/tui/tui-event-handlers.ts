@@ -4,11 +4,22 @@ import { TuiStreamAssembler } from "./tui-stream-assembler.js";
 import type { AgentEvent, BtwEvent, ChatEvent, TuiStateAccess } from "./tui-types.js";
 
 type EventHandlerChatLog = {
-  startTool: (toolCallId: string, toolName: string, args: unknown) => void;
+  startTool: (
+    toolCallId: string,
+    toolName: string,
+    args: unknown,
+    meta?: { startedAt?: number; endedAt?: number; durationMs?: number },
+  ) => void;
   updateToolResult: (
     toolCallId: string,
     result: unknown,
-    options?: { partial?: boolean; isError?: boolean },
+    options?: {
+      partial?: boolean;
+      isError?: boolean;
+      startedAt?: number;
+      endedAt?: number;
+      durationMs?: number;
+    },
   ) => void;
   addSystem: (text: string) => void;
   updateAssistant: (text: string, runId: string) => void;
@@ -342,27 +353,68 @@ export function createEventHandlers(context: EventHandlerContext) {
       }
       const data = evt.data ?? {};
       const phase = asString(data.phase, "");
+      const rawTs = (payload as { ts?: unknown }).ts;
+      const eventTs = typeof rawTs === "number" && Number.isFinite(rawTs) ? rawTs : undefined;
+      const startedAt =
+        typeof data.startedAt === "number" && Number.isFinite(data.startedAt)
+          ? data.startedAt
+          : phase === "start"
+            ? eventTs
+            : undefined;
+      const endedAt =
+        typeof data.endedAt === "number" && Number.isFinite(data.endedAt)
+          ? data.endedAt
+          : phase === "result"
+            ? eventTs
+            : undefined;
+      const durationMs =
+        typeof data.durationMs === "number" && Number.isFinite(data.durationMs)
+          ? data.durationMs
+          : typeof startedAt === "number" && typeof endedAt === "number"
+            ? Math.max(0, endedAt - startedAt)
+            : undefined;
+      const toolMeta =
+        startedAt !== undefined || endedAt !== undefined || durationMs !== undefined
+          ? {
+              startedAt,
+              endedAt,
+              durationMs,
+            }
+          : undefined;
       const toolCallId = asString(data.toolCallId, "");
       const toolName = asString(data.name, "tool");
       if (!toolCallId) {
         return;
       }
       if (phase === "start") {
-        chatLog.startTool(toolCallId, toolName, data.args);
+        if (toolMeta) {
+          chatLog.startTool(toolCallId, toolName, data.args, toolMeta);
+        } else {
+          chatLog.startTool(toolCallId, toolName, data.args);
+        }
       } else if (phase === "update") {
         if (!allowToolOutput) {
           return;
         }
         chatLog.updateToolResult(toolCallId, data.partialResult, {
           partial: true,
+          ...toolMeta,
         });
       } else if (phase === "result") {
         if (allowToolOutput) {
           chatLog.updateToolResult(toolCallId, data.result, {
             isError: Boolean(data.isError),
+            ...toolMeta,
           });
         } else {
-          chatLog.updateToolResult(toolCallId, { content: [] }, { isError: Boolean(data.isError) });
+          chatLog.updateToolResult(
+            toolCallId,
+            { content: [] },
+            {
+              isError: Boolean(data.isError),
+              ...toolMeta,
+            },
+          );
         }
       }
       tui.requestRender();

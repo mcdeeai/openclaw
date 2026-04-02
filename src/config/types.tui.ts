@@ -1,6 +1,7 @@
 export type TuiKeybindingAction =
   | "agentPicker"
   | "helpOverlay"
+  | "inspectTool"
   | "modelPicker"
   | "nextTool"
   | "prevTool"

@@ -9638,6 +9638,10 @@ export const GENERATED_BASE_CONFIG_SCHEMA = {
                 type: "string",
                 minLength: 1,
               },
+              inspectTool: {
+                type: "string",
+                minLength: 1,
+              },
               modelPicker: {
                 type: "string",
                 minLength: 1,
@@ -14119,6 +14123,11 @@ export const GENERATED_BASE_CONFIG_SCHEMA = {
     "tui.keybindings.helpOverlay": {
       label: "Help Overlay Shortcut",
       help: "Shortcut for opening the keyboard shortcut help overlay.",
+      tags: ["advanced"],
+    },
+    "tui.keybindings.inspectTool": {
+      label: "Inspect Tool Shortcut",
+      help: "Shortcut for opening the selected tool inspector when the composer is empty.",
       tags: ["advanced"],
     },
     "tui.keybindings.modelPicker": {

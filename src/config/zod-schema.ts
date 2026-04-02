@@ -241,6 +241,7 @@ const TuiSchema = z
       .object({
         agentPicker: z.string().min(1).optional(),
         helpOverlay: z.string().min(1).optional(),
+        inspectTool: z.string().min(1).optional(),
         modelPicker: z.string().min(1).optional(),
         nextTool: z.string().min(1).optional(),
         prevTool: z.string().min(1).optional(),

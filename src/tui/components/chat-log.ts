@@ -1,14 +1,22 @@
 import type { Component } from "@mariozechner/pi-tui";
 import { Container, Spacer, Text } from "@mariozechner/pi-tui";
 import { theme } from "../theme/theme.js";
+import type { ToolExecutionSnapshot, ToolExecutionStatus } from "../tui-tool-inspector.js";
 import { AssistantMessageComponent } from "./assistant-message.js";
 import { BtwInlineMessage } from "./btw-inline-message.js";
 import { ToolExecutionComponent } from "./tool-execution.js";
 import { UserMessageComponent } from "./user-message.js";
 
+type ToolExecutionMeta = {
+  startedAt?: number;
+  endedAt?: number;
+  durationMs?: number;
+};
+
 export class ChatLog extends Container {
   private readonly maxComponents: number;
   private toolById = new Map<string, ToolExecutionComponent>();
+  private toolSnapshots = new Map<string, ToolExecutionSnapshot>();
   private toolOrder: string[] = [];
   private streamingRuns = new Map<string, AssistantMessageComponent>();
   private btwMessage: BtwInlineMessage | null = null;
@@ -31,6 +39,7 @@ export class ChatLog extends Container {
     for (const [toolId, tool] of this.toolById.entries()) {
       if (tool === component) {
         this.toolById.delete(toolId);
+        this.toolSnapshots.delete(toolId);
         this.toolOrder = this.toolOrder.filter((id) => id !== toolId);
         if (this.selectedToolId === toolId) {
           this.selectedToolId = null;
@@ -70,6 +79,7 @@ export class ChatLog extends Container {
   clearAll() {
     this.clear();
     this.toolById.clear();
+    this.toolSnapshots.clear();
     this.toolOrder = [];
     this.streamingRuns.clear();
     this.btwMessage = null;
@@ -192,15 +202,28 @@ export class ChatLog extends Container {
     return this.btwMessage !== null;
   }
 
-  startTool(toolCallId: string, toolName: string, args: unknown) {
+  startTool(toolCallId: string, toolName: string, args: unknown, meta?: ToolExecutionMeta) {
     const existing = this.toolById.get(toolCallId);
     if (existing) {
       existing.setArgs(args);
+      this.updateToolSnapshot(toolCallId, {
+        toolName,
+        args,
+        status: "running",
+        ...meta,
+      });
       return existing;
     }
     const component = new ToolExecutionComponent(toolName, args);
     component.setExpanded(this.toolsExpanded);
     this.toolById.set(toolCallId, component);
+    this.toolSnapshots.set(toolCallId, {
+      toolCallId,
+      toolName,
+      args,
+      status: "running",
+      ...meta,
+    });
     this.toolOrder.push(toolCallId);
     this.append(component);
     this.setSelectedTool(toolCallId);
@@ -213,12 +236,13 @@ export class ChatLog extends Container {
       return;
     }
     existing.setArgs(args);
+    this.updateToolSnapshot(toolCallId, { args });
   }
 
   updateToolResult(
     toolCallId: string,
     result: unknown,
-    opts?: { isError?: boolean; partial?: boolean },
+    opts?: { isError?: boolean; partial?: boolean } & ToolExecutionMeta,
   ) {
     const existing = this.toolById.get(toolCallId);
     if (!existing) {
@@ -226,10 +250,20 @@ export class ChatLog extends Container {
     }
     if (opts?.partial) {
       existing.setPartialResult(result as Record<string, unknown>);
+      this.updateToolSnapshot(toolCallId, {
+        result,
+        status: "running",
+        ...opts,
+      });
       return;
     }
     existing.setResult(result as Record<string, unknown>, {
       isError: opts?.isError,
+    });
+    this.updateToolSnapshot(toolCallId, {
+      result,
+      status: opts?.isError ? "failed" : "done",
+      ...opts,
     });
   }
 
@@ -258,6 +292,14 @@ export class ChatLog extends Container {
       return null;
     }
     return this.toggleTool(toolId);
+  }
+
+  getSelectedToolExecution(): ToolExecutionSnapshot | null {
+    const toolId = this.selectedToolId ?? this.toolOrder[this.toolOrder.length - 1];
+    if (!toolId) {
+      return null;
+    }
+    return this.toolSnapshots.get(toolId) ?? null;
   }
 
   toggleTool(toolCallId: string) {
@@ -304,5 +346,32 @@ export class ChatLog extends Container {
     }
     const fallbackToolId = this.toolOrder[this.toolOrder.length - 1] ?? null;
     this.setSelectedTool(fallbackToolId);
+  }
+
+  private updateToolSnapshot(
+    toolCallId: string,
+    update: Partial<Omit<ToolExecutionSnapshot, "toolCallId">> & ToolExecutionMeta,
+  ) {
+    const current = this.toolSnapshots.get(toolCallId);
+    if (!current) {
+      return;
+    }
+    const nextStatus = update.status ?? current.status ?? ("running" satisfies ToolExecutionStatus);
+    const nextStartedAt = update.startedAt ?? current.startedAt;
+    const nextEndedAt = update.endedAt ?? current.endedAt;
+    const nextDurationMs =
+      update.durationMs ??
+      current.durationMs ??
+      (typeof nextStartedAt === "number" && typeof nextEndedAt === "number"
+        ? Math.max(0, nextEndedAt - nextStartedAt)
+        : undefined);
+    this.toolSnapshots.set(toolCallId, {
+      ...current,
+      ...update,
+      status: nextStatus,
+      startedAt: nextStartedAt,
+      endedAt: nextEndedAt,
+      durationMs: nextDurationMs,
+    });
   }
 }

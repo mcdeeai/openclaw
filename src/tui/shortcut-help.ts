@@ -77,6 +77,7 @@ export function buildShortcutHelpSections(
     `${getShortcutBinding(CUSTOM_EDITOR_SHORTCUTS, "sessionSwitcher")?.display ?? "Ctrl+S"} — Open session switcher`,
     `${getShortcutBinding(GLOBAL_TUI_SHORTCUTS, "nextTool")?.display ?? "Tab"} / ${getShortcutBinding(CUSTOM_EDITOR_SHORTCUTS, "prevTool")?.display ?? "Shift+Tab"} — Select next/previous tool when the composer is empty`,
     `${getShortcutBinding(GLOBAL_TUI_SHORTCUTS, "toggleTool")?.display ?? "Enter"} — Expand/collapse selected tool when the composer is empty`,
+    `${getShortcutBinding(GLOBAL_TUI_SHORTCUTS, "inspectTool")?.display ?? "I"} — Inspect the selected tool when the composer is empty`,
     `${getShortcutBinding(CUSTOM_EDITOR_SHORTCUTS, "toggleAllTools")?.display ?? "Ctrl+O"} — Expand/collapse all tools`,
   ];
 
@@ -87,7 +88,17 @@ export function buildShortcutHelpSections(
   ];
   takeCommandEntries(
     commands,
-    ["/sessions", "/jobs", "/view", "/diff", "/keys", "/shortcuts", "/help keys", "/settings"],
+    [
+      "/sessions",
+      "/jobs",
+      "/view",
+      "/diff",
+      "/inspect",
+      "/keys",
+      "/shortcuts",
+      "/help keys",
+      "/settings",
+    ],
     overlayEntries,
     consumed,
   );

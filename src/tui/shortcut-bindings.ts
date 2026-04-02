@@ -26,12 +26,14 @@ const EDITOR_SHORTCUT_ACTIONS = [
 ] as const satisfies readonly TuiKeybindingAction[];
 
 const GLOBAL_SHORTCUT_ACTIONS = [
+  "inspectTool",
   "nextTool",
   "toggleTool",
 ] as const satisfies readonly TuiKeybindingAction[];
 
 export const DEFAULT_TUI_KEYBINDINGS: ResolvedTuiKeybindingMap = {
   helpOverlay: "ctrl+?",
+  inspectTool: "i",
   modelPicker: "ctrl+l",
   toggleAllTools: "ctrl+o",
   sessionSwitcherLegacy: "ctrl+p",
@@ -62,6 +64,7 @@ const KEY_DISPLAY_OVERRIDES: Record<string, string> = {
   "ctrl+t": "Ctrl+T",
   "": "Unassigned",
   enter: "Enter",
+  i: "I",
   "shift+tab": "Shift+Tab",
   tab: "Tab",
 };

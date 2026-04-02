@@ -398,6 +398,36 @@ describe("ChatLog", () => {
       chatLog.startAssistant("new", "run-new");
       expect(chatLog.children.length).toBe(2);
     });
+
+    it("returns the selected tool snapshot for inspection", () => {
+      const chatLog = new ChatLog(40);
+      chatLog.startTool("tool-1", "bash", { cmd: "echo first" }, { startedAt: 10 });
+      chatLog.updateToolResult(
+        "tool-1",
+        {
+          content: [{ type: "text", text: "first" }],
+        },
+        { endedAt: 25 },
+      );
+      chatLog.startTool("tool-2", "read_file", { path: "src/tui/tui.ts" });
+
+      const selected = chatLog.getSelectedToolExecution();
+
+      expect(selected).toMatchObject({
+        toolCallId: "tool-2",
+        toolName: "read_file",
+        args: { path: "src/tui/tui.ts" },
+        status: "running",
+      });
+
+      chatLog.selectPreviousTool();
+
+      expect(chatLog.getSelectedToolExecution()).toMatchObject({
+        toolCallId: "tool-1",
+        status: "done",
+        durationMs: 15,
+      });
+    });
   });
 
   it("renders BTW inline and removes it when dismissed", () => {

@@ -22,6 +22,7 @@ import { BackgroundStatusOverlay } from "./components/background-status-overlay.
 import { ChatLog } from "./components/chat-log.js";
 import { CustomEditor } from "./components/custom-editor.js";
 import { ShortcutHelpOverlay } from "./components/shortcut-help-overlay.js";
+import { ToolInspectorOverlay } from "./components/tool-inspector-overlay.js";
 import { GatewayChatClient } from "./gateway-chat.js";
 import { createTuiKeybindingResolver } from "./shortcut-bindings.js";
 import { buildShortcutHelpContent } from "./shortcut-help.js";
@@ -47,6 +48,7 @@ import {
   shouldEnablePasteBurstCoalescing,
   shouldEnableWindowsGitBashPasteFallback,
 } from "./tui-submit.js";
+import { resolveToolInspectorSelection } from "./tui-tool-inspector.js";
 import type {
   AgentSummary,
   SessionInfo,
@@ -838,6 +840,7 @@ export async function runTui(opts: TuiOptions) {
       openShortcutHelpOverlay,
       openFileViewerOverlay,
       openDiffViewerOverlay,
+      openToolInspectorOverlay,
       setActivityStatus,
       formatSessionKey,
       agentNames,
@@ -1064,6 +1067,31 @@ export async function runTui(opts: TuiOptions) {
     tui.requestRender();
   }
 
+  function openToolInspectorOverlay() {
+    const inspection = resolveToolInspectorSelection(chatLog.getSelectedToolExecution());
+    if (!inspection.content) {
+      chatLog.addSystem(inspection.hint ?? "tool inspector unavailable");
+      tui.requestRender();
+      return;
+    }
+    openOverlay(
+      new ToolInspectorOverlay({
+        content: inspection.content,
+        onClose: () => {
+          closeOverlay();
+          tui.requestRender();
+        },
+      }),
+      {
+        nonCapturing: true,
+        width: "80%",
+        maxHeight: "70%",
+      },
+    );
+    setActivityStatus("inspecting tool");
+    tui.requestRender();
+  }
+
   tui.addInputListener((data) => {
     if (chatLog.hasVisibleBtw()) {
       return undefined;
@@ -1086,6 +1114,13 @@ export async function runTui(opts: TuiOptions) {
       }
       setActivityStatus(toggled.expanded ? "tool expanded" : "tool collapsed");
       tui.requestRender();
+      return { consume: true };
+    }
+    if (keybindings.matches("inspectTool", data)) {
+      if (!chatLog.getSelectedToolExecution()) {
+        return undefined;
+      }
+      openToolInspectorOverlay();
       return { consume: true };
     }
     return undefined;

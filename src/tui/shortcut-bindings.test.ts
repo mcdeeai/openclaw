@@ -42,6 +42,7 @@ describe("tui keybindings", () => {
     const resolver = createTuiKeybindingResolver();
 
     resolver.rebind("helpOverlay", "ctrl+h");
+    resolver.rebind("inspectTool", "space");
     resolver.rebind("toggleAllTools", "ctrl+e");
     resolver.rebind("viewDiff", "ctrl+d");
     resolver.rebind("viewFile", "ctrl+f");
@@ -49,6 +50,7 @@ describe("tui keybindings", () => {
     const content = buildShortcutHelpContent();
 
     expect(content).toContain("Ctrl+H");
+    expect(content).toContain("Space");
     expect(content).toContain("Ctrl+E");
     expect(content).toContain("Ctrl+D");
     expect(content).toContain("Ctrl+F");
@@ -61,5 +63,12 @@ describe("tui keybindings", () => {
     expect(resolver.getBindings().viewDiff).toBe("");
     expect(resolver.getBindings().viewFile).toBe("");
     expect(resolver.getBinding("viewDiff").matches("ctrl+d")).toBe(false);
+  });
+
+  it("binds tool inspection to i by default", () => {
+    const resolver = createTuiKeybindingResolver();
+
+    expect(resolver.getBindings().inspectTool).toBe("i");
+    expect(resolver.getBinding("inspectTool").matches("i")).toBe(true);
   });
 });
