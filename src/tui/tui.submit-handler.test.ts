@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createSubmitHarness } from "./tui-submit-test-helpers.js";
 import {
   createSubmitBurstCoalescer,
+  shouldEnablePasteBurstCoalescing,
   shouldEnableWindowsGitBashPasteFallback,
 } from "./tui-submit.js";
 
@@ -66,7 +67,7 @@ describe("createSubmitBurstCoalescer", () => {
     const onSubmit = createSubmitBurstCoalescer({
       submit,
       enabled: true,
-      burstWindowMs: 50,
+      burstWindowMs: 80,
       now: () => now,
     });
 
@@ -78,7 +79,7 @@ describe("createSubmitBurstCoalescer", () => {
 
     expect(submit).not.toHaveBeenCalled();
 
-    vi.advanceTimersByTime(50);
+    vi.advanceTimersByTime(80);
 
     expect(submit).toHaveBeenCalledTimes(1);
     expect(submit).toHaveBeenCalledWith("Line 1\nLine 2\nLine 3");
@@ -99,49 +100,211 @@ describe("createSubmitBurstCoalescer", () => {
     expect(submit).toHaveBeenNthCalledWith(1, "Line 1");
     expect(submit).toHaveBeenNthCalledWith(2, "Line 2");
   });
+
+  it("flushes pending before passing multiline submit through", () => {
+    vi.useFakeTimers();
+    const submit = vi.fn();
+    let now = 1_000;
+    const onSubmit = createSubmitBurstCoalescer({
+      submit,
+      enabled: true,
+      burstWindowMs: 80,
+      now: () => now,
+    });
+
+    onSubmit("single line");
+    now += 5;
+    onSubmit("multi\nline\npaste");
+
+    // First call: the flushed pending single line
+    // Second call: the multiline paste passed through directly
+    expect(submit).toHaveBeenCalledTimes(2);
+    expect(submit).toHaveBeenNthCalledWith(1, "single line");
+    expect(submit).toHaveBeenNthCalledWith(2, "multi\nline\npaste");
+    vi.useRealTimers();
+  });
+
+  it("treats submits outside the burst window as separate messages", () => {
+    vi.useFakeTimers();
+    const submit = vi.fn();
+    let now = 1_000;
+    const onSubmit = createSubmitBurstCoalescer({
+      submit,
+      enabled: true,
+      burstWindowMs: 80,
+      now: () => now,
+    });
+
+    onSubmit("first");
+    now += 200; // well outside the 80ms window
+    onSubmit("second");
+
+    // "first" should have been flushed before "second" was accepted
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(submit).toHaveBeenCalledWith("first");
+
+    vi.advanceTimersByTime(80);
+
+    expect(submit).toHaveBeenCalledTimes(2);
+    expect(submit).toHaveBeenNthCalledWith(2, "second");
+    vi.useRealTimers();
+  });
+
+  it("uses 80ms default burst window", () => {
+    vi.useFakeTimers();
+    const submit = vi.fn();
+    let now = 1_000;
+    // No burstWindowMs passed — should default to 80
+    const onSubmit = createSubmitBurstCoalescer({
+      submit,
+      enabled: true,
+      now: () => now,
+    });
+
+    onSubmit("Line 1");
+    now += 70; // within 80ms
+    onSubmit("Line 2");
+
+    expect(submit).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(80);
+
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(submit).toHaveBeenCalledWith("Line 1\nLine 2");
+    vi.useRealTimers();
+  });
 });
 
-describe("shouldEnableWindowsGitBashPasteFallback", () => {
-  it("enables fallback on Windows Git Bash env", () => {
+describe("shouldEnablePasteBurstCoalescing", () => {
+  // --- macOS: enabled for ALL terminals ---
+
+  it("enables on macOS with no TERM_PROGRAM set", () => {
     expect(
-      shouldEnableWindowsGitBashPasteFallback({
+      shouldEnablePasteBurstCoalescing({
+        platform: "darwin",
+        env: {} as NodeJS.ProcessEnv,
+      }),
+    ).toBe(true);
+  });
+
+  it("enables on macOS Terminal.app", () => {
+    expect(
+      shouldEnablePasteBurstCoalescing({
+        platform: "darwin",
+        env: { TERM_PROGRAM: "Apple_Terminal" } as NodeJS.ProcessEnv,
+      }),
+    ).toBe(true);
+  });
+
+  it("enables on macOS iTerm", () => {
+    expect(
+      shouldEnablePasteBurstCoalescing({
+        platform: "darwin",
+        env: { TERM_PROGRAM: "iTerm.app" } as NodeJS.ProcessEnv,
+      }),
+    ).toBe(true);
+  });
+
+  it("enables on macOS Warp", () => {
+    expect(
+      shouldEnablePasteBurstCoalescing({
+        platform: "darwin",
+        env: { TERM_PROGRAM: "WarpTerminal" } as NodeJS.ProcessEnv,
+      }),
+    ).toBe(true);
+  });
+
+  it("enables on macOS Alacritty", () => {
+    expect(
+      shouldEnablePasteBurstCoalescing({
+        platform: "darwin",
+        env: { TERM_PROGRAM: "alacritty" } as NodeJS.ProcessEnv,
+      }),
+    ).toBe(true);
+  });
+
+  it("enables on macOS Kitty", () => {
+    expect(
+      shouldEnablePasteBurstCoalescing({
+        platform: "darwin",
+        env: { TERM_PROGRAM: "kitty" } as NodeJS.ProcessEnv,
+      }),
+    ).toBe(true);
+  });
+
+  it("enables on macOS WezTerm", () => {
+    expect(
+      shouldEnablePasteBurstCoalescing({
+        platform: "darwin",
+        env: { TERM_PROGRAM: "WezTerm" } as NodeJS.ProcessEnv,
+      }),
+    ).toBe(true);
+  });
+
+  // --- Windows: selective ---
+
+  it("enables on Windows Git Bash (MSYS2)", () => {
+    expect(
+      shouldEnablePasteBurstCoalescing({
         platform: "win32",
-        env: {
-          MSYSTEM: "MINGW64",
-        } as NodeJS.ProcessEnv,
+        env: { MSYSTEM: "MINGW64" } as NodeJS.ProcessEnv,
       }),
     ).toBe(true);
   });
 
-  it("enables fallback on macOS iTerm", () => {
+  it("enables on Windows Mintty", () => {
+    expect(
+      shouldEnablePasteBurstCoalescing({
+        platform: "win32",
+        env: { TERM_PROGRAM: "mintty" } as NodeJS.ProcessEnv,
+      }),
+    ).toBe(true);
+  });
+
+  it("disables on Windows with no Git Bash indicators", () => {
+    expect(
+      shouldEnablePasteBurstCoalescing({
+        platform: "win32",
+        env: {} as NodeJS.ProcessEnv,
+      }),
+    ).toBe(false);
+  });
+
+  // --- Linux: disabled ---
+
+  it("disables on Linux", () => {
+    expect(
+      shouldEnablePasteBurstCoalescing({
+        platform: "linux",
+        env: {} as NodeJS.ProcessEnv,
+      }),
+    ).toBe(false);
+  });
+
+  it("disables on Linux even with MSYSTEM set", () => {
+    expect(
+      shouldEnablePasteBurstCoalescing({
+        platform: "linux",
+        env: { MSYSTEM: "MINGW64" } as NodeJS.ProcessEnv,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("shouldEnableWindowsGitBashPasteFallback (deprecated)", () => {
+  it("delegates to shouldEnablePasteBurstCoalescing", () => {
+    // Verify the deprecated function returns the same result
     expect(
       shouldEnableWindowsGitBashPasteFallback({
         platform: "darwin",
-        env: {
-          TERM_PROGRAM: "iTerm.app",
-        } as NodeJS.ProcessEnv,
+        env: {} as NodeJS.ProcessEnv,
       }),
     ).toBe(true);
-  });
 
-  it("enables fallback on macOS Terminal.app", () => {
-    expect(
-      shouldEnableWindowsGitBashPasteFallback({
-        platform: "darwin",
-        env: {
-          TERM_PROGRAM: "Apple_Terminal",
-        } as NodeJS.ProcessEnv,
-      }),
-    ).toBe(true);
-  });
-
-  it("disables fallback outside Windows", () => {
     expect(
       shouldEnableWindowsGitBashPasteFallback({
         platform: "linux",
-        env: {
-          MSYSTEM: "MINGW64",
-        } as NodeJS.ProcessEnv,
+        env: {} as NodeJS.ProcessEnv,
       }),
     ).toBe(false);
   });

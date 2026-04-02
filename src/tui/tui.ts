@@ -30,6 +30,7 @@ import { createSessionActions } from "./tui-session-actions.js";
 import {
   createEditorSubmitHandler,
   createSubmitBurstCoalescer,
+  shouldEnablePasteBurstCoalescing,
   shouldEnableWindowsGitBashPasteFallback,
 } from "./tui-submit.js";
 import type {
@@ -46,6 +47,7 @@ export type { TuiOptions } from "./tui-types.js";
 export {
   createEditorSubmitHandler,
   createSubmitBurstCoalescer,
+  shouldEnablePasteBurstCoalescing,
   shouldEnableWindowsGitBashPasteFallback,
 } from "./tui-submit.js";
 
@@ -778,7 +780,7 @@ export async function runTui(opts: TuiOptions) {
   });
   editor.onSubmit = createSubmitBurstCoalescer({
     submit: submitHandler,
-    enabled: shouldEnableWindowsGitBashPasteFallback(),
+    enabled: shouldEnablePasteBurstCoalescing(),
   });
 
   editor.onEscape = () => {
