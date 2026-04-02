@@ -13,9 +13,16 @@ export class ChatLog extends Container {
   private btwMessage: BtwInlineMessage | null = null;
   private toolsExpanded = false;
 
-  constructor(maxComponents = 180) {
+  private lastSystemText = "";
+  private lastSystemTime = 0;
+  private lastSystemRepeatCount = 0;
+  private lastSystemNode: Container | null = null;
+  private readonly systemDedupeWindowMs: number;
+
+  constructor(maxComponents = 180, systemDedupeWindowMs = 3000) {
     super();
     this.maxComponents = Math.max(20, Math.floor(maxComponents));
+    this.systemDedupeWindowMs = systemDedupeWindowMs;
   }
 
   private dropComponentReferences(component: Component) {
@@ -31,6 +38,9 @@ export class ChatLog extends Container {
     }
     if (this.btwMessage === component) {
       this.btwMessage = null;
+    }
+    if (this.lastSystemNode === component) {
+      this.lastSystemNode = null;
     }
   }
 
@@ -55,6 +65,10 @@ export class ChatLog extends Container {
     this.toolById.clear();
     this.streamingRuns.clear();
     this.btwMessage = null;
+    this.lastSystemText = "";
+    this.lastSystemTime = 0;
+    this.lastSystemRepeatCount = 0;
+    this.lastSystemNode = null;
   }
 
   private createSystemMessage(text: string): Container {
@@ -65,7 +79,29 @@ export class ChatLog extends Container {
   }
 
   addSystem(text: string) {
-    this.append(this.createSystemMessage(text));
+    const now = Date.now();
+    const isDuplicate =
+      text === this.lastSystemText &&
+      now - this.lastSystemTime < this.systemDedupeWindowMs &&
+      this.lastSystemNode !== null;
+
+    if (isDuplicate) {
+      this.lastSystemRepeatCount++;
+      this.lastSystemTime = now;
+      const label = theme.system(`${text} (×${this.lastSystemRepeatCount + 1})`);
+      const node = this.lastSystemNode!;
+      node.clear();
+      node.addChild(new Spacer(1));
+      node.addChild(new Text(label, 1, 0));
+      return;
+    }
+
+    this.lastSystemText = text;
+    this.lastSystemTime = now;
+    this.lastSystemRepeatCount = 0;
+    const node = this.createSystemMessage(text);
+    this.lastSystemNode = node;
+    this.append(node);
   }
 
   addUser(text: string) {
